@@ -271,21 +271,20 @@ export default function ContentRenderer({ content }: ContentRendererProps) {
       
       // Create the custom code block structure
       wrapper.innerHTML = `
-        <div class="relative group my-6">
-          <div class="absolute top-0 right-0 z-10">
-            <div class="language-badge text-gray-300 text-xs px-3 py-1 rounded-bl-lg font-mono" style="background: var(--dr-code-badge)">
+        <div class="not-prose relative group my-6">
+          <div class="absolute top-0 right-0 z-10 flex items-center gap-1">
+            <button class="copy-btn opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1.5 rounded-md" style="background: var(--dr-code-block-badge-bg); color: var(--dr-code-block-badge-fg);" title="Copy code">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+            </button>
+            <div style="background: var(--dr-code-block-badge-bg); color: var(--dr-code-block-badge-fg); font-size: 0.75rem; padding: 0.25rem 0.75rem; border-bottom-left-radius: 0.5rem; font-family: monospace;">
               ${language}
             </div>
           </div>
-          
-          <button class="copy-btn absolute top-2 right-12 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white p-2 rounded-md text-sm font-medium" style="background: var(--dr-code-button)" title="Copy code">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-            </svg>
-          </button>
 
-          <div class="rounded-lg overflow-hidden shadow-lg border" style="background: var(--dr-code-surface); border-color: var(--dr-code-button)">
-            <pre class="p-4 overflow-x-auto"><code class="language-${language} text-gray-100 dark:text-gray-100 text-sm leading-relaxed">${codeContent}</code></pre>
+          <div style="border-radius: 0.5rem; overflow: hidden; border: 1px solid var(--dr-code-block-border);">
+            <pre style="background: var(--dr-code-block-bg); margin: 0; padding: 1rem; overflow-x: auto;"><code style="color: var(--dr-code-block-fg); font-size: 0.875rem; line-height: 1.625; font-family: monospace; background: transparent;">${codeContent}</code></pre>
           </div>
         </div>
       `;
