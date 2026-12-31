@@ -43,6 +43,11 @@
   ],
   "exclude": [
     "node_modules",
-    "article-creator"
+    "article-creator",
+    "src/components/FavoritesSection.tsx",
+    "src/data/sports_favorites.ts",
+    "src/lib/articles.ts",
+    "src/lib/data/projects.ts",
+    "src/lib/data/resources.ts"
   ]
 }

@@ -41,6 +41,8 @@ yarn-debug.log*
 yarn-error.log*
 
 package-lock.json
+# Cloudflare Pages needs the root lockfile for reproducible installs
+!/package-lock.json
 *articles.json
 *.html
 *notes.json
@@ -53,8 +55,15 @@ package-lock.json
 # vercel
 .vercel
 
+# cloudflare
+.wrangler
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
 config.php
+
+# local development
+/local.env
+*copy*.json

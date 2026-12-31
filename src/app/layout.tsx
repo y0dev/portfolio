@@ -82,7 +82,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="icon" type="image/x-icon" href="/images/logo.png" />
         <meta charSet="UTF-8" />
         
         {/* Basic Meta Tags */}
@@ -135,10 +134,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Devontae Reid" />
-        
-        {/* RSS Feed */}
-        <link rel="alternate" type="application/rss+xml" title="Devontae Reid RSS Feed" href="/rss.xml" />
-        <link rel="alternate" type="application/atom+xml" title="Devontae Reid Atom Feed" href="/atom.xml" />
         
         {/* Sitemap */}
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />

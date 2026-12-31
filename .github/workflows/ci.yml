@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master, dev]
+  push:
+    branches: [master, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Branch protection on master requires this check by name; rename both together.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      # Also type checks
+      - run: npm run build
+      - name: Verify static export
+        run: |
+          for f in index.html 404.html _headers; do
+            test -f "out/$f" || { echo "::error::out/$f is missing"; exit 1; }
+          done
