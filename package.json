@@ -14,8 +14,8 @@
     "generate-sitemap": "node scripts/generate-sitemap.js",
     "deploy": "npm run build:export && node scripts/ftp-deploy.js",
     "deploy:ftp": "node scripts/ftp-deploy.js",
-    "preview:cloudflare": "npm run build && npx wrangler pages dev",
-    "deploy:cloudflare": "npm run build && npx wrangler pages deploy"
+    "preview:cloudflare": "npm run build && npx wrangler dev",
+    "deploy:cloudflare": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "gsap": "^3.13.0",

@@ -41,7 +41,7 @@ yarn-debug.log*
 yarn-error.log*
 
 package-lock.json
-# Cloudflare Pages needs the root lockfile for reproducible installs
+# Cloudflare needs the root lockfile for reproducible installs
 !/package-lock.json
 *articles.json
 *.html
