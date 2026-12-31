@@ -1,4 +1,4 @@
-# Response headers for Cloudflare Pages (Netlify reads the same format).
+# Response headers for Cloudflare (Netlify reads the same format).
 # Content-Type is set automatically from the file extension.
 
 /*
