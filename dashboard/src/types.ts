@@ -11,6 +11,8 @@ export interface ContentFile {
 /** GET /api/content */
 export interface Content {
   email: string;
+  /** False on Cloudflare, where Access handles signing out */
+  canSignOut: boolean;
   siteUrl: string;
   commit: string;
   files: ContentFile[];

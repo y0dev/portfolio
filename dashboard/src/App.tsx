@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EntryEditor from "./Editor";
 import NewEntry from "./NewEntry";
-import { getContent } from "./api";
+import { getContent, signOut } from "./api";
 import { readEntries } from "./entries";
 import type { Content, Entry, Folder } from "./types";
-import { BUTTON, FOCUS, INPUT, PRIMARY } from "./ui";
+import { BUTTON, FOCUS, INPUT, LINK, PRIMARY } from "./ui";
 
 type Load = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; content: Content };
 type Filter = "all" | "articles" | "notes" | "drafts";
@@ -132,7 +132,10 @@ function Dashboard({ initial }: { initial: Content }) {
             <li className="p-4 text-sm text-dr-text-muted">{filter === "drafts" && !search ? "There are no drafts." : "Nothing matches this search."}</li>
           )}
         </ul>
-        <p className="border-t border-dr-border p-4 text-xs text-dr-text-muted">Signed in as {content.email}</p>
+        <p className="flex items-center justify-between gap-2 border-t border-dr-border p-4 text-xs text-dr-text-muted">
+          Signed in as {content.email}
+          {content.canSignOut && <button className={LINK} onClick={() => void signOut().then(() => location.reload())}>Sign out</button>}
+        </p>
       </aside>
 
       <main className={`${page ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col`}>

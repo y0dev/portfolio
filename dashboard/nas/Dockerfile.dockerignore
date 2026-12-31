@@ -1,0 +1,15 @@
+# Send only what the image needs, so keys and settings never reach the build
+*
+!src
+!content
+!scripts/content
+!dashboard/package.json
+!dashboard/package-lock.json
+!dashboard/index.html
+!dashboard/preview.html
+!dashboard/tsconfig.json
+!dashboard/vite.config.ts
+!dashboard/vite.server.config.ts
+!dashboard/src
+!dashboard/worker
+!dashboard/server

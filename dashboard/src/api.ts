@@ -20,6 +20,8 @@ async function call(path: string, init?: RequestInit, accept: number[] = []) {
 
 export const getContent = (): Promise<Content> => call("/api/content");
 
+export const signOut = () => fetch("/logout", { method: "POST" });
+
 const entryQuery = (folder: Folder, name: string) => new URLSearchParams({ folder, name });
 export const getEntry = (folder: Folder, name: string): Promise<EntryState & { build: Build | null }> => call(`/api/entry?${entryQuery(folder, name)}`);
 

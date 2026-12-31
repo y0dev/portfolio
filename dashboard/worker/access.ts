@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import type { Env } from "./env.ts";
+import type { AccessEnv } from "./env.ts";
 
 type Result = { ok: true; email: string } | { ok: false; status: 401 | 403 | 500; error: string };
 
@@ -18,7 +18,7 @@ function keysFor(teamDomain: string) {
  * Cloudflare Access handles sign-in and adds a signed token to each request. Checking it here
  * as well means a mistake in the Access settings can't open the dashboard to others.
  */
-export async function checkAccess(request: Request, env: Env): Promise<Result> {
+export async function checkAccess(request: Request, env: AccessEnv): Promise<Result> {
   const { ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: audience, ALLOWED_EMAIL: allowed } = env;
   if (!issuer || !audience || !allowed?.trim()) {
     console.error("Set ACCESS_TEAM_DOMAIN, ACCESS_AUD and ALLOWED_EMAIL");
