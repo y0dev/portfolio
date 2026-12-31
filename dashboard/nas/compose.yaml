@@ -1,0 +1,30 @@
+name: portfolio-dashboard
+
+services:
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: dashboard/nas/Dockerfile
+    image: portfolio-dashboard
+    restart: unless-stopped
+    env_file: settings.env
+    # Must be the user that owns github-key.pem. README.md explains how to find the numbers.
+    user: "${DASHBOARD_UID:-1000}:${DASHBOARD_GID:-1000}"
+    # 127.0.0.1 keeps it off your network: only the NAS itself can connect, and your SSH tunnel
+    # ends there. Don't remove it.
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - type: bind
+        source: ./github-key.pem
+        target: /run/secrets/github-key.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: { max-size: 1m, max-file: "3" }

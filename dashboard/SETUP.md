@@ -1,5 +1,7 @@
 # Put the dashboard online
 
+To keep it off the internet instead, [run it on your NAS](nas/README.md). That needs only step 4 of this guide.
+
 This guide creates three things: a sign-in page (Cloudflare Access), a GitHub App, and a second Cloudflare Worker. Plan about an hour. The public site keeps running as it is, and [you can undo everything](#undo-everything).
 
 Until every setting is in place, the dashboard refuses all requests, so it's safe to stop halfway.

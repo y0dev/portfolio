@@ -4,3 +4,4 @@ dist/
 .dev.vars
 *.pem
 *.tsbuildinfo
+dist-server/

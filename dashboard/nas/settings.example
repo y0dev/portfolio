@@ -1,0 +1,6 @@
+# Copy this file to settings.env and fill it in. Git ignores settings.env.
+
+# From: docker compose run --rm dashboard node dist-server/main.mjs set-password
+DASHBOARD_PASSWORD_HASH=
+GITHUB_APP_ID=
+GITHUB_INSTALLATION_ID=

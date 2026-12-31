@@ -1,6 +1,6 @@
 # Content dashboard
 
-A private page for managing the site's articles and notes. It is a separate Cloudflare Worker, so none of it ends up in the public site. GitHub holds all content; there is no database.
+A private page for managing the site's articles and notes. It runs on your own NAS or as a separate Cloudflare Worker, so none of it ends up in the public site. GitHub holds all content; there is no database.
 
 It lists every article and note, shows problems that would fail the site build, and edits entries next to a live preview made with the site's own rules and components. Saving creates a draft on GitHub. From there you open a pull request, follow its checks, and see when the entry is live. You review and merge on GitHub.
 
@@ -21,10 +21,13 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 | `npm test` | Tests sign-in, drafts, conflicts, uploads and publishing |
 | `npm run typecheck` | Checks types |
 | `npm run build` | Builds the pages into `dist/` |
+| `npm run build:server` | Bundles the program for a NAS into `dist-server/` |
 
 ## How it works
 
+- `worker/app.ts` answers every request, after a sign-in check that differs per version: `worker/index.ts` adds Cloudflare Access, and `server/` adds a password.
 - `worker/access.ts` checks Cloudflare Access's signed token on every request, including pages and scripts, and allows one email address. Missing settings mean nobody gets in.
+- `server/sign-in.ts` checks the password and keeps sessions in memory for 12 hours. It allows five attempts a minute.
 - `worker/github.ts` reads and saves content through a GitHub App, with one-hour tokens for this repository only. Reading uses a token that can't write, and opening a pull request uses one that can't change files.
 - `worker/reviews.ts` finds an entry's pull request and reports its checks, Cloudflare's preview address and the release after merging.
 - `worker/images.ts` accepts PNG, JPEG, WebP and GIF up to 2 MB, judged by the file's contents.
@@ -52,6 +55,11 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 - To withdraw an entry, close its pull request on GitHub. The draft stays.
 - `worker/reviews.ts` looks for the checks named `build` and `Workers Builds: portfolio`. Change them there if you rename either.
 
-## Going online
+## Setting it up for real
 
-[SETUP.md](SETUP.md) explains how to set up sign-in, GitHub access and the Worker, how to check them, and how to undo it all.
+Choose one:
+
+- **[On your NAS](nas/README.md):** reached through an SSH tunnel, with a password. No public address and no payment details.
+- **[On Cloudflare](SETUP.md):** reached from any browser, with your Cloudflare login.
+
+Both need the same GitHub App.

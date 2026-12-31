@@ -17,6 +17,7 @@
 !/content/**/*.md
 !/dashboard/README.md
 !/dashboard/SETUP.md
+!/dashboard/nas/README.md
 
 # Built from content/ by npm run content:generate
 /src/data/generated/
@@ -63,6 +64,9 @@ package-lock.json
 .env*
 
 .venv
+
+# dashboard on a NAS
+/dashboard/nas/settings.env
 
 # vercel
 .vercel
