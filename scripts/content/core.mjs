@@ -9,7 +9,7 @@ export const FOLDERS = { articles: "article", notes: "note" };
 
 const REQUIRED = ["title", "slug", "type", "date", "description", "tags", "image"];
 const OPTIONAL = ["style"];
-const SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+export const SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",

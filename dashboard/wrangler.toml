@@ -13,6 +13,15 @@ binding = "ASSETS"
 run_worker_first = true
 html_handling = "none"
 
+# Saves and uploads by one account, per minute
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 [observability]
 enabled = true
 

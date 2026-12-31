@@ -1,6 +1,6 @@
 @import "../../src/app/globals.css";
 @import "./fonts.css";
-@source "./App.tsx";
+@source "./*.{ts,tsx}";
 
 html,
 body,

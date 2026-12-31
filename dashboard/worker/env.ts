@@ -1,6 +1,7 @@
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   SITE_URL: string;
+  WRITE_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
 
   /** For example https://your-team.cloudflareaccess.com */
   ACCESS_TEAM_DOMAIN: string;

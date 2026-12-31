@@ -1,39 +1,27 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { generateKeyPair } from "jose";
-import { startFakes } from "../dev/fakes.mjs";
-import worker from "../worker/index.ts";
+import { setup } from "./helpers.mjs";
 
-let fakes, env, assetRequests;
+let fakes, assetRequests, call;
 before(async () => {
-  fakes = await startFakes();
-  env = {
-    ...fakes.vars,
-    ASSETS: {
-      fetch: async (request) => {
-        assetRequests.push(new URL(request.url).pathname);
-        return new Response("page", { headers: { "Cache-Control": "public, max-age=60" } });
-      },
-    },
-  };
+  ({ fakes, assetRequests, call } = await setup());
   // Rejections are logged on purpose
   console.warn = console.error = () => {};
 });
 after(() => fakes.close());
 
-async function call(path, { token, method = "GET", vars = {} } = {}) {
-  assetRequests = [];
-  fakes.requests.length = 0;
-  const headers = token ? { "Cf-Access-Jwt-Assertion": token } : {};
-  return worker.fetch(new Request(`https://dashboard.test${path}`, { method, headers }), { ...env, ...vars });
-}
-
 async function assertRejected(options, status, label) {
-  for (const path of ["/", "/index.html", "/assets/app.js", "/preview.html", "/api/content", "/api/nope"]) {
+  for (const path of ["/", "/index.html", "/assets/app.js", "/preview.html", "/api/content", "/api/entry?folder=notes&name=x", "/api/image", "/api/nope"]) {
     const response = await call(path, options);
     assert.equal(response.status, status, `${label} ${path}`);
     assert.deepEqual(assetRequests, [], `${label} ${path} reached the files`);
     assert.deepEqual(fakes.requests, [], `${label} ${path} reached GitHub`);
+  }
+  for (const path of ["/api/draft", "/api/image"]) {
+    const response = await call(path, { method: "POST", body: "{}", headers: { "Sec-Fetch-Site": "same-origin" }, ...options });
+    assert.equal(response.status, status, `${label} POST ${path}`);
+    assert.deepEqual(fakes.requests, [], `${label} POST ${path} reached GitHub`);
   }
 }
 
@@ -74,18 +62,18 @@ test("returns all content from one commit", async () => {
   const response = await call("/api/content", { token: await fakes.signIn({ claims: { email: "Me@Example.com" } }) });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
-  const { commit, files, assets, siteUrl } = await response.json();
-  assert.match(commit, /^0{40}$/);
+  const { commit, files, assets, drafts, siteUrl } = await response.json();
+  assert.match(commit, /^[0-9a-f]{40}$/);
+  assert.deepEqual(drafts, []);
   assert.match(siteUrl, /^https:/);
   const entry = files.find((file) => file.name === "system-design");
   assert.equal(entry.folder, "articles");
-  assert.match(entry.oid, /^[0-9a-f]{40}$/);
   assert.match(entry.text, /^---\ntitle: /);
   assert.ok(files.some((file) => file.folder === "notes"));
   assert.ok(assets.includes("images/docker.png"));
 });
 
-test("asks GitHub for read access to this repository only", async () => {
+test("reads with a token that can only read this repository", async () => {
   await call("/api/content", { token: await fakes.signIn(), vars: { GITHUB_API: `${fakes.url}/` } }).catch(() => {});
   const request = fakes.requests.find((r) => r.path.includes("access_tokens"));
   assert.deepEqual(request.body, { repositories: ["portfolio"], permissions: { contents: "read" } });
@@ -97,11 +85,12 @@ test("hides the details when GitHub fails", async () => {
   assert.doesNotMatch(await response.text(), /missing|installation|127\.0\.0\.1/);
 });
 
-test("has no way to write yet", async () => {
+test("refuses other methods", async () => {
   const token = await fakes.signIn();
   for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
     assert.equal((await call("/api/content", { token, method })).status, 405);
   }
+  for (const method of ["PUT", "PATCH", "DELETE"]) assert.equal((await call("/api/draft", { token, method })).status, 405);
 });
 
 test("serves pages privately with strict headers", async () => {
