@@ -31,6 +31,8 @@ jobs:
         run: npm run content:check
       - name: Test content pipeline
         run: npm run content:test
+      - name: Test Bible reading dates
+        run: npm run test:dates
       # Also type checks
       - run: npm run build
       - name: Verify static export
