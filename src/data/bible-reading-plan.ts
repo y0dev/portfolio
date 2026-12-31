@@ -207,7 +207,7 @@ export function generateBibleReadingPlan(year?: number): ReadingPlan {
     year: targetYear,
     startDate: toDateKey(getPlanStart(targetYear)),
     readings,
-    source: "https://www.fivedaybiblereading.com/wp-content/uploads/2025/12/2026-5-Day-Bible-Reading-Schedule.pdf"
+    source: "https://www.fivedaybiblereading.com/wp-content/uploads/2026/12/2027-Five-Day-Bible-Reading-Schedule-starts-January-3.pdf"
   };
 }
 

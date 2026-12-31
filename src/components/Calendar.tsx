@@ -192,9 +192,12 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
               <div className="flex items-center gap-1 rounded-lg border border-dr-border p-1 shadow-sm sm:gap-2 sm:p-2" style={{ background: "var(--dr-surface)" }}>
                 <button
                   onClick={handlePrevPeriod}
+                  aria-label={viewMode === 'month' ? 'Previous month' : 'Previous week'}
                   className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:bg-dr-hover sm:w-8 sm:h-8"
                 >
-                  <i className="bx bx-chevron-left text-sm sm:text-lg"></i>
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
                 </button>
 
                 <div className="flex flex-col items-center px-2 sm:px-3">
@@ -208,9 +211,12 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
 
                 <button
                   onClick={handleNextPeriod}
+                  aria-label={viewMode === 'month' ? 'Next month' : 'Next week'}
                   className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:bg-dr-hover sm:w-8 sm:h-8"
                 >
-                  <i className="bx bx-chevron-right text-sm sm:text-lg"></i>
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -582,7 +588,9 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors duration-200 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-[oklch(25%_0.01_72)]"
                 aria-label="Close modal"
               >
-                <i className="bx bx-x text-2xl"></i>
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
             
@@ -593,7 +601,9 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
                 if (!reading) {
                   return (
                     <div className="text-center py-8">
-                      <i className="bx bx-calendar text-4xl text-gray-400 mb-4"></i>
+                      <svg className="w-9 h-9 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
                       <p className="text-gray-500 dark:text-gray-400">No reading scheduled for this day</p>
                       <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Take time to reflect and rest</p>
                     </div>
