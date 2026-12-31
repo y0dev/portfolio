@@ -67,3 +67,6 @@ config.php
 # local development
 /local.env
 *copy*.json
+
+# local Claude skill (its own git repo)
+/.claude/skills/impeccable/
