@@ -449,7 +449,7 @@ export function styleHTMLContent(html: string): string {
       
       (td as HTMLElement).style.color = 'var(--dr-text-muted)';
       (td as HTMLElement).style.borderColor = 'var(--dr-border)';
-      td.className = `px-6 py-4 whitespace-nowrap text-sm ${alignClass} border-b`;
+      td.className = `px-6 py-4 text-sm ${alignClass} border-b`;
       td.removeAttribute('align'); // Remove align attribute as we're using classes
     });
   });
