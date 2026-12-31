@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Calendar from "@/components/Calendar";
 import ReadingDetailModal from "@/components/ReadingDetailModal";
 import { generateBibleReadingPlan, BibleReading, ReadingPlan, generateAdventBibleReadingPlan } from "@/data/bible-reading-plan";
+import { PLAN_WEEKS, daysBetween, parseDateKey } from "@/utils/reading-dates";
 
 export default function BibleReadingPlanPage() {
   const [selectedReading, setSelectedReading] = useState<BibleReading | null>(null);
@@ -60,16 +61,16 @@ export default function BibleReadingPlanPage() {
     const totalReadings = 260; 
     const today = new Date();
     const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const planStartDate = new Date(readingPlan.startDate);
+    const planStartDate = parseDateKey(readingPlan.startDate);
     
     // Calculate how many weeks have passed since start
-    const weeksSinceStart = Math.floor((today.getTime() - planStartDate.getTime()) / (1000 * 60 * 60 * 24 * 7));
-    const totalWeeks = 52; // 52 weeks in the plan
+    const weeksSinceStart = Math.floor(daysBetween(planStartDate, today) / 7);
+    const totalWeeks = PLAN_WEEKS;
     const weekProgress = Math.min(weeksSinceStart, totalWeeks);
     const weekPercentage = Math.round((weekProgress / totalWeeks) * 100);
     
-    // Count actual completed readings (readings that are past today)
-    const actualCompletedReadings = readings.filter(reading => {
+    // Count plan readings that are past today; weekend Advent readings are extra
+    const actualCompletedReadings = readingPlan.readings.filter(reading => {
       const readingDate = new Date(reading.date + 'T00:00:00');
       return readingDate < todayMidnight || reading.completed === true;
     }).length;
@@ -84,13 +85,13 @@ export default function BibleReadingPlanPage() {
     const currentWeekEnd = new Date(currentWeekStart);
     currentWeekEnd.setDate(currentWeekStart.getDate() + 6);
     
-    const currentWeekReadings = readings.filter(reading => {
-      const readingDate = new Date(reading.date);
+    const currentWeekReadings = readingPlan.readings.filter(reading => {
+      const readingDate = parseDateKey(reading.date);
       return readingDate >= currentWeekStart && readingDate <= currentWeekEnd;
     });
     
     const currentWeekCompleted = Math.min(
-      Math.max(0, Math.floor((today.getTime() - currentWeekStart.getTime()) / (1000 * 60 * 60 * 24))),
+      Math.max(0, daysBetween(currentWeekStart, today)),
       currentWeekReadings.length
     );
     // console.log(`currentWeekCompleted: ${currentWeekCompleted}, currentWeekReadings: ${currentWeekReadings.length}`);
@@ -122,7 +123,7 @@ export default function BibleReadingPlanPage() {
         ? Math.round((currentWeekCompleted / currentWeekReadings.length) * 100) 
         : 0
     };
-  }, [readings, readingPlan.startDate]);
+  }, [readingPlan]);
 
   return (
     <div className="min-h-screen py-8" style={{ background: "var(--dr-cream)" }}>
@@ -226,7 +227,9 @@ export default function BibleReadingPlanPage() {
                   {stats.currentWeekCompleted}/{stats.currentWeekReadings}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {stats.currentWeekPercentage}% of week
+                  {stats.currentWeekReadings > 0
+                    ? `${stats.currentWeekPercentage}% of week`
+                    : "Catch-up week, no readings"}
                 </p>
               </div>
             </div>
@@ -276,7 +279,7 @@ export default function BibleReadingPlanPage() {
               <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
                 <li>• Click on any reading to view details</li>
                 <li>• Progress is based on calendar weeks and days</li>
-                <li>• Plan starts on the Monday of the week containing January 1st</li>
+                <li>• Plan starts on the Monday of the week containing January 4th</li>
                 <li>• Track expected progress automatically</li>
               </ul>
             </div>

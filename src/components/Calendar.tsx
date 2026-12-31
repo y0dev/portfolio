@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { BibleReading } from "@/data/bible-reading-plan";
+import { parseDateKey, toDateKey } from "@/utils/reading-dates";
 
 interface CalendarProps {
   readings: BibleReading[];
@@ -45,7 +46,7 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
   };
 
   const getWeekStart = (date: Date) => {
-    const start = new Date(date);
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const day = start.getDay();
     start.setDate(start.getDate() - day);
     return start;
@@ -69,7 +70,7 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   const getReadingForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = toDateKey(date);
     const reading = readings.find(reading => reading.date === dateStr);
     if (reading) {
       const readingDate = new Date(reading.date + 'T00:00:00');
@@ -141,7 +142,7 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
   const totalReadings = readings.length;
   const progressPercentage = totalReadings > 0 ? Math.round((completedReadings / totalReadings) * 100) : 0;
   const thisWeekReadings = readings.filter(r => {
-    const readingDate = new Date(r.date);
+    const readingDate = parseDateKey(r.date);
     return readingDate >= weekStart && readingDate < new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000);
   });
 
@@ -540,7 +541,7 @@ export default function Calendar({ readings, onReadingClick }: CalendarProps) {
                               {reading.readings[0]?.title || 'Reading'}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400">
-                              {new Date(reading.date).toLocaleDateString()}
+                              {parseDateKey(reading.date).toLocaleDateString()}
                             </p>
                           </div>
                         </div>

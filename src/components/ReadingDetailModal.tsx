@@ -1,6 +1,7 @@
 "use client";
 
 import { BibleReading } from "@/data/bible-reading-plan";
+import { parseDateKey } from "@/utils/reading-dates";
 import { useEffect, useRef } from "react";
 
 interface ReadingDetailModalProps {
@@ -42,7 +43,7 @@ export default function ReadingDetailModal({
   if (!isOpen || !reading) return null;
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseDateKey(dateString);
     return date.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
