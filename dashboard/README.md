@@ -54,4 +54,4 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 
 ## Going online
 
-Not set up yet. `wrangler.toml` lists the settings and secrets the Worker needs. The GitHub App needs these repository permissions: Contents (read and write), Pull requests (read and write) and Checks (read).
+[SETUP.md](SETUP.md) explains how to set up sign-in, GitHub access and the Worker, how to check them, and how to undo it all.

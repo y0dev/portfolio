@@ -111,3 +111,14 @@ test("keeps the preview's headers when the browser already has it", async () => 
   assert.equal(response.status, 304);
   assert.match(response.headers.get("Content-Security-Policy"), /^sandbox allow-scripts;/);
 });
+
+test("accepts the GitHub key however it was entered", async () => {
+  const token = await fakes.signIn();
+  const key = fakes.vars.GITHUB_PRIVATE_KEY;
+  const forms = [`\uFEFF${key}\r\n`, key.replace(/\n/g, "\r\n"), key.replace(/\n/g, "\\n")];
+  for (const [i, GITHUB_PRIVATE_KEY] of forms.entries()) {
+    // Another installation, so no token from an earlier request is used
+    const vars = { GITHUB_PRIVATE_KEY, GITHUB_INSTALLATION_ID: String(3 + i) };
+    assert.equal((await call("/api/content", { token, vars })).status, 200, String(i));
+  }
+});
