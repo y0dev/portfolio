@@ -13,6 +13,11 @@
 # Markdown files
 /**/*.md
 !README.mds
+# Articles and notes
+!/content/**/*.md
+
+# Built from content/ by npm run content:generate
+/src/data/generated/
 
 # next.js
 /.next/
