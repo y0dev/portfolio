@@ -15,8 +15,9 @@ def format_date_with_weekday(date_str: str) -> str:
     """
     # Parse the input string to a datetime object
     date_obj = datetime.strptime(date_str, "%B %d, %Y")
-    # Format it with weekday
-    return date_obj.strftime("%A, %B %-d, %Y")  # %-d removes leading zeros on Unix
+    # Format it with weekday. The day is inserted as a number instead of using
+    # "%-d" (Unix only; raises ValueError on Windows), so it never has a leading zero.
+    return f"{date_obj.strftime('%A, %B')} {date_obj.day}, {date_obj.year}"
 
 def correct_spelling_interactively(md_text: str) -> str:
     """

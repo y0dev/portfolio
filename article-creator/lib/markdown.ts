@@ -224,22 +224,39 @@ export function styleHTMLContent(html: string): string {
     // Check if paragraph has multiple strong elements
     const strongElements = p.querySelectorAll('strong');
     if (strongElements.length > 1) {
-      // Split into separate paragraphs - each strong element and its content becomes a paragraph
+      // Split label lines like "**Date:** x\n**Reviewed On:** y" (one <p>, since breaks: false)
+      // into separate paragraphs. Only split at a strong element that starts a new source line,
+      // so inline bold inside a sentence ("A **Run Stitch** (also called a **Walk Stitch**)...")
+      // stays in one paragraph.
       const childNodes = Array.from(p.childNodes);
       const fragments: Node[][] = [];
       let currentFragment: Node[] = [];
-      
+
+      const startsNewLine = (index: number): boolean => {
+        const prev = childNodes[index - 1];
+        if (!prev) return false;
+        if (prev.nodeType === Node.ELEMENT_NODE && (prev as Element).tagName === 'BR') return true;
+        return prev.nodeType === Node.TEXT_NODE && /\n[ \t]*$/.test(prev.textContent || '');
+      };
+
       childNodes.forEach((node, index) => {
-        // If we encounter a strong element and we already have content in current fragment
-        if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'STRONG' && currentFragment.length > 0) {
-          // Save current fragment and start a new one
+        const isStrong = node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'STRONG';
+        if (isStrong && currentFragment.length > 0 && startsNewLine(index)) {
+          // Drop the line break that ended the previous line
+          while (currentFragment.length > 0) {
+            const last = currentFragment[currentFragment.length - 1];
+            const isBreak = last.nodeType === Node.ELEMENT_NODE && (last as Element).tagName === 'BR';
+            const isBlank = last.nodeType === Node.TEXT_NODE && !(last.textContent || '').trim();
+            if (!isBreak && !isBlank) break;
+            currentFragment.pop();
+          }
           fragments.push([...currentFragment]);
           currentFragment = [node];
         } else {
           currentFragment.push(node);
         }
       });
-      
+
       // Add the last fragment
       if (currentFragment.length > 0) {
         fragments.push([...currentFragment]);
