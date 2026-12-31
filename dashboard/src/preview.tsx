@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import ContentRenderer from "@/components/ContentRenderer";
 import PostHeader from "@/components/PostHeader";
 import type { Article } from "@/types";
+import { resolveImage, setPreviewImages } from "./preview-images";
 import type { PreviewMessage } from "./types";
 import "./preview.css";
 
@@ -20,20 +21,33 @@ const base = document.head.appendChild(document.createElement("base"));
 
 function Preview() {
   const [post, setPost] = useState<{ article: Article; version: number }>();
+  const scroll = useRef(0);
 
   useEffect(() => {
     let version = 0;
     const receive = (event: MessageEvent<PreviewMessage>) => {
       if (event.source !== window.parent || event.data?.type !== "preview") return;
-      const { article, siteUrl, dark } = event.data;
+      const { article, siteUrl, dark, images } = event.data;
+      scroll.current = window.scrollY;
+      setPreviewImages(images);
       base.href = siteUrl;
       document.documentElement.classList.toggle("dark", dark);
-      setPost({ article, version: ++version });
+      const content = article.content.map((section) => ({
+        ...section,
+        htmlContent: section.htmlContent.replace(/(<img\b[^>]*?\bsrc=")([^"]+)/g, (_, start, src) => start + resolveImage(src)),
+      }));
+      setPost({ article: { ...article, content }, version: ++version });
     };
     window.addEventListener("message", receive);
     window.parent.postMessage({ type: "preview-ready" }, "*");
     return () => window.removeEventListener("message", receive);
   }, []);
+
+  // Typing re-renders everything; stay at the same place
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => window.scrollTo(0, scroll.current));
+    return () => cancelAnimationFrame(frame);
+  }, [post]);
 
   if (!post) return null;
   return (

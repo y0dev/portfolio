@@ -1,4 +1,4 @@
-// npm run dev: the real Worker with a stand-in for GitHub (this checkout) and for Access.
+// npm run dev: the real Worker with stand-ins for GitHub and Access.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -43,10 +43,11 @@ const proxy = http.createServer(async (request, response) => {
   upstream.on("error", () => response.writeHead(503).end("The Worker is still starting. Reload in a moment."));
   request.pipe(upstream);
 });
-proxy.listen(PORT, "127.0.0.1", () => console.log(`\nDashboard: http://localhost:${PORT} (local files, read only)\n`));
+proxy.listen(PORT, "127.0.0.1", () => console.log(`\nDashboard: http://localhost:${PORT} (local copy, drafts are temporary)\n`));
 
 const stop = () => {
   children.forEach((child) => child.kill());
+  fakes.close();
   process.exit();
 };
 process.on("SIGINT", stop).on("SIGTERM", stop);
