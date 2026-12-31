@@ -1,0 +1,381 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { editEntry, openEntry } from "../../scripts/content/edit.mjs";
+import Conflict from "./Conflict";
+import ImagePicker from "./ImagePicker";
+import type { PickedImage } from "./ImagePicker";
+import PreviewFrame from "./PreviewFrame";
+import Publishing from "./Publishing";
+import { getDraftImages, getEntry, publishDraft, saveDraft } from "./api";
+import { checkEntry, renderEntry } from "./entries";
+import type { Build, Content, EntryState, Folder, NewImage } from "./types";
+import { BUTTON, INPUT, LINK, PRIMARY } from "./ui";
+
+interface Fields {
+  title: string;
+  date: string;
+  description: string;
+  tags: string[];
+  image: { name: string; alt: string };
+  style: string | null;
+  body: string;
+}
+
+const asText = (value: unknown) => (typeof value === "string" ? value : "");
+
+/** The form's values, or null when the file can only be edited as a whole. */
+function readFields(source: string): Fields | null {
+  try {
+    const { data, body } = openEntry(source);
+    return {
+      title: asText(data.title),
+      date: asText(data.date),
+      description: asText(data.description),
+      tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+      image: { name: asText(data.image?.name), alt: asText(data.image?.alt) },
+      style: data.style ?? null,
+      body,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Applies only what differs from the source, so everything else in the file stays as it is. */
+function applyFields(source: string, fields: Fields) {
+  const before = readFields(source)!;
+  const changes = Object.fromEntries(
+    Object.entries(fields).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof Fields])),
+  );
+  return editEntry(source, changes);
+}
+
+interface EntryProps {
+  folder: Folder;
+  name: string;
+  content: Content;
+  /** Text of an entry that isn't on GitHub yet */
+  created?: string;
+  onDirty: (dirty: boolean) => void;
+  onSaved: () => void;
+}
+
+/** Loads the latest version from GitHub before editing starts. */
+export default function EntryEditor(props: EntryProps) {
+  const { folder, name, created } = props;
+  const [loaded, setLoaded] = useState<{ state: EntryState & { build: Build | null }; images: Record<string, string> }>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let current = true;
+    getEntry(folder, name)
+      .then(async (state) => ({ state, images: await getDraftImages(folder, name, state) }))
+      .then((value) => current && setLoaded(value))
+      .catch((reason: Error) => current && setError(reason.message));
+    return () => {
+      current = false;
+    };
+  }, [folder, name]);
+
+  if (error) {
+    return (
+      <div role="alert" className="space-y-4 p-8">
+        <p>{error}</p>
+        <button className={BUTTON} onClick={() => location.reload()}>Reload the page</button>
+      </div>
+    );
+  }
+  if (!loaded) return <p role="status" className="p-8 text-dr-text-muted">Loading the latest version…</p>;
+  const source = loaded.state.draft?.file.text ?? loaded.state.base.file?.text ?? created;
+  if (source === undefined) return <p className="p-8">There is no entry called {folder}/{name}.</p>;
+  return <Editor {...props} source={source} initial={loaded.state} draftImages={loaded.images} />;
+}
+
+interface EditorProps extends EntryProps {
+  source: string;
+  initial: EntryState & { build: Build | null };
+  draftImages: Record<string, string>;
+}
+
+function Editor({ folder, name, content, source: opened, initial, draftImages, onDirty, onSaved }: EditorProps) {
+  // `source` is the file the form's changes are applied to. Without fields, it is edited directly.
+  const [source, setSource] = useState(opened);
+  const [fields, setFields] = useState(() => readFields(opened));
+  const [state, setState] = useState<EntryState>(initial);
+  // The versions this editor has dealt with. The server refuses to save over anything newer.
+  const [seen, setSeen] = useState({
+    head: initial.draft?.head ?? null,
+    baseOid: initial.draft ? initial.draft.baseOid : (initial.base.file?.oid ?? null),
+  });
+  const [newImages, setNewImages] = useState<NewImage[]>([]);
+  const [savedImages, setSavedImages] = useState(draftImages);
+  const publishedOid = state.base.file?.oid ?? null;
+  const [conflict, setConflict] = useState<"draft" | "published" | null>(seen.baseOid !== publishedOid ? "published" : null);
+  const [status, setStatus] = useState<{ kind: "idle" | "saving" | "publishing" | "saved" | "error"; message?: string }>({ kind: "idle" });
+  const [pane, setPane] = useState<"write" | "preview">("write");
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [picker, setPicker] = useState<"cover" | "body" | null>(null);
+  const bodyInput = useRef<HTMLTextAreaElement>(null);
+
+  const { text, problem } = useMemo(() => {
+    if (!fields) return { text: source, problem: "" };
+    try {
+      return { text: applyFields(source, fields), problem: "" };
+    } catch (error) {
+      return { text: source, problem: (error as Error).message };
+    }
+  }, [source, fields]);
+
+  const onGitHub = state.draft?.file.text ?? state.base.file?.text;
+  const catchingUp = state.draft !== null && seen.baseOid !== state.draft.baseOid;
+  const used = newImages.filter((image) => text.includes(image.path));
+  const dirty = text !== onGitHub || used.length > 0 || catchingUp || !!problem;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  useEffect(() => () => onDirty(false), [onDirty]);
+
+  // Rendering takes a moment, so wait for a pause in typing
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const local = useMemo(
+    () => ({ ...savedImages, ...Object.fromEntries(newImages.map((image) => [image.path, image.url])) }),
+    [savedImages, newImages],
+  );
+  const assets = useMemo(() => [...new Set([...Object.keys(local), ...(state.draft?.images ?? []).map((i) => i.path), ...content.assets])], [local, state, content.assets]);
+  const article = useMemo(() => renderEntry(settled, folder, name), [settled, folder, name]);
+  const errors = useMemo(
+    () => checkEntry(settled, folder, name, content, (asset) => assets.includes(asset)).errors,
+    [settled, folder, name, content, assets],
+  );
+
+  const set = (change: Partial<Fields>) => {
+    setFields((current) => current && { ...current, ...change });
+    setStatus({ kind: "idle" });
+  };
+
+  function load(next: string) {
+    setSource(next);
+    setFields(readFields(next));
+  }
+
+  async function publish() {
+    if (!seen.head) return;
+    setStatus({ kind: "publishing" });
+    try {
+      const result = await publishDraft(folder, name, seen.head);
+      setState(result.state);
+      if (result.outcome === "conflict") setConflict(result.reason);
+      setStatus({ kind: "idle" });
+      onSaved();
+    } catch (error) {
+      setStatus({ kind: "error", message: `No pull request opened: ${(error as Error).message}` });
+    }
+  }
+
+  /** Follows the pull request. Text only changes here when it is certain that nothing gets lost. */
+  function follow(next: EntryState) {
+    if (status.kind === "saving" || status.kind === "publishing") return;
+    const nextOid = next.base.file?.oid ?? null;
+    const merged = next.review?.state === "merged" && next.draft === null && state.draft !== null;
+    if (merged && nextOid === state.draft!.file.oid) {
+      // Exactly the draft seen here is now the published version, so later edits build on that
+      setSeen({ head: null, baseOid: nextOid });
+      setState(next);
+      onSaved();
+    } else if (next.draft?.head === state.draft?.head && nextOid === publishedOid) {
+      setState(next);
+      if (next.review?.state !== state.review?.state) onSaved();
+    }
+    // Anything else is a change from elsewhere, which saving or reopening deals with
+  }
+
+  async function save() {
+    setStatus({ kind: "saving" });
+    try {
+      const result = await saveDraft({ folder, name, text, ...seen }, used);
+      setState(result.state);
+      if (result.outcome === "conflict") {
+        setConflict(result.reason);
+        setStatus({ kind: "idle" });
+        return;
+      }
+      setSavedImages({ ...savedImages, ...Object.fromEntries(used.map((image) => [image.path, image.url])) });
+      setNewImages((current) => current.filter((image) => !used.includes(image)));
+      setSeen({ head: result.state.draft?.head ?? null, baseOid: result.state.base.file?.oid ?? null });
+      setStatus({ kind: "saved", message: result.outcome === "saved" ? "Draft saved" : "Nothing to save" });
+      onSaved();
+    } catch (error) {
+      setStatus({ kind: "error", message: `Not saved: ${(error as Error).message}` });
+    }
+  }
+
+  function resolve(keepMine: boolean) {
+    if (!keepMine) {
+      load(conflict === "draft" ? (state.draft?.file.text ?? text) : (state.base.file?.text ?? text));
+      setNewImages([]);
+      if (state.draft) void getDraftImages(folder, name, state).then(setSavedImages);
+    }
+    // A changed draft may come with a changed published version. Show that one next.
+    const nextBase = state.draft ? state.draft.baseOid : publishedOid;
+    if (conflict === "draft" && nextBase !== publishedOid) {
+      setSeen({ head: state.draft?.head ?? null, baseOid: nextBase });
+      setConflict("published");
+      return;
+    }
+    setSeen({ head: state.draft?.head ?? null, baseOid: publishedOid });
+    setConflict(null);
+    setStatus({ kind: "idle" });
+  }
+
+  function pick({ path, alt, caption }: PickedImage) {
+    setPicker(null);
+    if (!fields) return;
+    if (picker === "cover") return set({ image: { name: path, alt } });
+    const input = bodyInput.current;
+    const at = input?.selectionEnd ?? fields.body.length;
+    const plain = (value: string) => value.replace(/[[\]\n]/g, " ");
+    const link = `/assets/${path.split("/").map(encodeURIComponent).join("/")}`;
+    const markdown = `![${plain(alt)}](${link})${caption ? `\n\n*${plain(caption).replace(/\*/g, "\\*")}*` : ""}`;
+    const before = fields.body.slice(0, at).trimEnd();
+    const after = fields.body.slice(at).trimStart();
+    set({ body: `${before}${before && "\n\n"}${markdown}\n${after && "\n"}${after}` });
+  }
+
+  const busy = status.kind === "saving" || status.kind === "publishing";
+  const path = `content/${folder}/${name}.md`;
+  if (conflict) {
+    const theirs = conflict === "draft" ? state.draft?.file.text : state.base.file?.text;
+    return <Conflict reason={conflict} theirs={theirs ?? null} mine={text} onKeepMine={() => resolve(true)} onUseTheirs={() => resolve(false)} />;
+  }
+
+  return (
+    <>
+      <header className="space-y-2 border-b border-dr-border p-4">
+        <a href="#/" className={`text-sm md:hidden ${LINK}`}>All content</a>
+        <h2 className="text-xl font-bold leading-tight">{(fields ? fields.title : "") || name}</h2>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-dr-text-muted">
+          <span className="break-all font-mono">{path}</span>
+          {state.base.file && <a className={LINK} href={new URL(`/${folder === "notes" ? "note" : "article"}/${name}/`, content.siteUrl).href} target="_blank" rel="noreferrer">Live page</a>}
+          {(state.draft || state.base.file) && (
+            <a className={LINK} href={`https://github.com/y0dev/portfolio/blob/${state.draft?.head ?? state.base.commit}/${path}`} target="_blank" rel="noreferrer">
+              {state.draft ? "Draft on GitHub" : "GitHub"}
+            </a>
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex gap-2 xl:hidden">
+            <button className={BUTTON} aria-pressed={pane === "write"} onClick={() => setPane("write")}>Write</button>
+            <button className={BUTTON} aria-pressed={pane === "preview"} onClick={() => setPane("preview")}>Preview</button>
+          </span>
+          <button className={BUTTON} onClick={() => setDark(!dark)}>{dark ? "Preview light theme" : "Preview dark theme"}</button>
+          <span role="status" className="ml-auto text-sm text-dr-text-muted">
+            {status.kind === "saving" ? "Saving…" : status.kind === "saved" && !dirty ? status.message : dirty ? "Not saved" : state.draft ? (state.review ? "In review" : "Draft") : "Published"}
+          </span>
+          <button className={PRIMARY} disabled={!dirty || !!problem || busy} onClick={() => void save()}>Save draft</button>
+        </div>
+        <Publishing
+          folder={folder} name={name} state={state} initialBuild={initial.build} siteUrl={content.siteUrl}
+          blocked={dirty ? "Save the draft first." : errors.length ? "Fix the listed problems first." : ""}
+          busy={busy} publishing={status.kind === "publishing"} onPublish={() => void publish()} onUpdate={follow}
+        />
+        {(status.kind === "error" || problem) && (
+          <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-400">
+            {status.kind === "error" ? status.message : `Can't apply this change: ${problem}`}
+          </p>
+        )}
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <div className={`${pane === "write" ? "flex" : "hidden xl:flex"} min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4`}>
+          {errors.length > 0 && (
+            <details open className="rounded-md border border-dr-border p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">To fix before publishing ({errors.length})</summary>
+              <ul className="ml-5 mt-1 list-disc">{errors.map((error) => <li key={error}>{error}</li>)}</ul>
+            </details>
+          )}
+          {fields ? (
+            <>
+              <Field label="Title"><input className={INPUT} value={fields.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Date" hint="2026-12-31 or December 31, 2026">
+                  <input className={INPUT} value={fields.date} onChange={(e) => set({ date: e.target.value })} />
+                </Field>
+                <TagsField tags={fields.tags} onChange={(tags) => set({ tags })} />
+              </div>
+              <Field label="Description" hint="One or two sentences for the listing page">
+                <textarea rows={2} className={INPUT} value={fields.description} onChange={(e) => set({ description: e.target.value })} />
+              </Field>
+              <div className="flex items-end gap-3">
+                {fields.image.name && (
+                  <img src={local[fields.image.name] ?? new URL(`/assets/${fields.image.name}`, content.siteUrl).href} alt="" className="h-16 w-16 rounded-md border border-dr-border object-contain" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <Field label="Main image description"><input className={INPUT} value={fields.image.alt} onChange={(e) => set({ image: { ...fields.image, alt: e.target.value } })} /></Field>
+                </div>
+                <button className={BUTTON} onClick={() => setPicker("cover")}>{fields.image.name ? "Change image" : "Choose image"}</button>
+              </div>
+              {(fields.style || readFields(source)?.style) && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={fields.style === "plain"} onChange={(e) => set({ style: e.target.checked ? "plain" : null })} />
+                  Plain styling, used by older entries
+                </label>
+              )}
+              <div className="flex min-h-[24rem] flex-1 flex-col">
+                <div className="mb-1 flex items-end justify-between gap-2">
+                  <label htmlFor="body" className="text-sm font-medium">Text, in Markdown</label>
+                  <button className={BUTTON} onClick={() => setPicker("body")}>Insert image</button>
+                </div>
+                <textarea id="body" ref={bodyInput} spellCheck className={`${INPUT} flex-1 resize-none font-mono leading-relaxed`} value={fields.body} onChange={(e) => set({ body: e.target.value })} />
+              </div>
+              <button className={`self-start text-sm ${LINK}`} onClick={() => { setSource(text); setFields(null); }}>Edit the whole file instead</button>
+            </>
+          ) : (
+            <div className="flex min-h-[24rem] flex-1 flex-col">
+              <label htmlFor="file" className="mb-1 text-sm font-medium">Whole file</label>
+              <textarea id="file" className={`${INPUT} flex-1 resize-none font-mono leading-relaxed`} value={source} onChange={(e) => { setSource(e.target.value); setStatus({ kind: "idle" }); }} />
+              <button className={`mt-2 self-start text-sm ${LINK} disabled:opacity-50`} disabled={!readFields(source)} onClick={() => load(source)}>Back to the form</button>
+            </div>
+          )}
+        </div>
+        <div className={`${pane === "preview" ? "block" : "hidden xl:block"} min-w-0 flex-1 border-l border-dr-border`}>
+          {article ? <PreviewFrame article={article} siteUrl={content.siteUrl} dark={dark} images={local} /> : <p className="p-4 text-sm">The preview needs a readable file. See what to fix.</p>}
+        </div>
+      </div>
+
+      {picker && (
+        <ImagePicker
+          purpose={picker} folder={folder} name={name} assets={assets} siteUrl={content.siteUrl} local={local}
+          onUpload={(image) => setNewImages((current) => [...current, image])}
+          onPick={pick} onClose={() => setPicker(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium">{label}{hint && <span className="font-normal text-dr-text-muted"> · {hint}</span>}</span>
+      {children}
+    </label>
+  );
+}
+
+/** Keeps the typed text as it is; the tags only change when it does. */
+function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [typed, setTyped] = useState(() => tags.join(", "));
+  const parse = (value: string) => [...new Set(value.split(",").map((tag) => tag.trim()).filter(Boolean))];
+  useEffect(() => {
+    // Replaced from outside, for example by the version on GitHub
+    setTyped((current) => (JSON.stringify(parse(current)) === JSON.stringify(tags) ? current : tags.join(", ")));
+  }, [tags]);
+  return (
+    <Field label="Tags" hint="separated by commas">
+      <input className={INPUT} value={typed} onChange={(e) => { setTyped(e.target.value); onChange(parse(e.target.value)); }} />
+    </Field>
+  );
+}

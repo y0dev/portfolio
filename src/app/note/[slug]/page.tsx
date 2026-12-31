@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 import { getArticleBySlug, getArticlesSync } from "@/lib/data/articles";
-import { formatDateFull, parseDate, calculateReadingTime } from "@/utils"
+import { parseDate } from "@/utils";
 import Link from "next/link";
-import Image from "next/image";
 import ContentRenderer from "@/components/ContentRenderer";
-import ShareButton from "@/components/ShareButton";
+import PostHeader from "@/components/PostHeader";
 import Footer from "@/components/Footer";
 import type { Metadata } from "next";
 
@@ -114,61 +113,7 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
           </nav>
 
           {/* Note Header */}
-          <div className="post-hero">
-            {/* Image, Badge, and Title Container */}
-            <div className="post-hero-header">
-              {note.image && (
-                <div className="post-hero-visual">
-                  <div className="post-hero-image">
-                    <Image
-                      src={`/assets/${note.image.name}`}
-                      alt={note.image.alt}
-                      width={200}
-                      height={200}
-                      className="post-header-image"
-                    />
-                  </div>
-                </div>
-              )}
-              <div className="post-hero-title-section">
-                <div className="post-meta-badge">
-                  <span>Note</span>
-                </div>
-                <h1 id="post-header-title">{note.title}</h1>
-              </div>
-            </div>
-
-            {/* Metadata */}
-            <div className="post-header-meta">
-              <div className="author-info">
-                <Image
-                  src="/assets/images/headshot.jpeg"
-                  alt="Devontae Reid"
-                  width={48}
-                  height={48}
-                  className="post-header-icon"
-                />
-                <div className="author-details">
-                  <span className="author-name">Devontae Reid</span>
-                  <div className="post-date flex items-center gap-3">
-                    <span>{formatDateFull(note.date)}</span>
-                    <span className="text-gray-400 dark:text-gray-500">•</span>
-                    <span>{calculateReadingTime(note.content)} min read</span>
-                  </div>
-                </div>
-              </div>
-              <ShareButton />
-            </div>
-
-            {/* Tags */}
-            <div className="post-header-tags">
-              {note.tags.map((tag) => (
-                <span key={tag} className="post-header-tag">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
+          <PostHeader post={note} />
 
           {/* Note Content */}
           <ContentRenderer content={note.content} />

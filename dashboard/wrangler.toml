@@ -1,0 +1,39 @@
+# The private publishing dashboard. The public site has its own wrangler.toml in the repository root.
+name = "portfolio-dashboard"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# Preview addresses would be extra ways in
+preview_urls = false
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Every request goes through the Worker, so it can check who is asking
+run_worker_first = true
+html_handling = "none"
+
+# Saves and uploads by one account, per minute
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[observability]
+enabled = true
+
+[vars]
+SITE_URL = "https://portfolio.devdoesit17.workers.dev"
+GITHUB_OWNER = "y0dev"
+GITHUB_REPO = "portfolio"
+GITHUB_BRANCH = "master"
+# Filled in during setup. The Worker refuses every request until they are.
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+GITHUB_APP_ID = ""
+GITHUB_INSTALLATION_ID = ""
+
+# Secrets, set with `npx wrangler secret put <name>`: ALLOWED_EMAIL, GITHUB_PRIVATE_KEY

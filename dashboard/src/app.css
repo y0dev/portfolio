@@ -1,0 +1,9 @@
+@import "../../src/app/globals.css";
+@import "./fonts.css";
+@source "./*.{ts,tsx}";
+
+html,
+body,
+#root {
+  height: 100%;
+}

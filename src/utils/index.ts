@@ -1,3 +1,6 @@
+/** "2026-01-31" alone means midnight UTC, which is the day before in the US. Read it as a local day. */
+const localDay = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date);
+
 export function formatDate(date: string | number): string {
   if (!date) return "";
 
@@ -8,7 +11,7 @@ export function formatDate(date: string | number): string {
   } else if (typeof date === "number") {
     parsedDate = new Date(date);
   } else {
-    parsedDate = new Date(Date.parse(date));
+    parsedDate = new Date(Date.parse(localDay(date)));
   }
 
   if (isNaN(parsedDate.getTime())) return String(date);
@@ -58,7 +61,7 @@ export function formatDateFull(date: string | number): string {
   } else if (typeof date === "number") {
     parsedDate = new Date(date);
   } else {
-    parsedDate = new Date(Date.parse(date));
+    parsedDate = new Date(Date.parse(localDay(date)));
   }
 
   if (isNaN(parsedDate.getTime())) return String(date);
