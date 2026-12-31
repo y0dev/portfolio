@@ -16,6 +16,7 @@
 # Articles and notes
 !/content/**/*.md
 !/dashboard/README.md
+!/dashboard/SETUP.md
 
 # Built from content/ by npm run content:generate
 /src/data/generated/

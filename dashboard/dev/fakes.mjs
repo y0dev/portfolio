@@ -258,7 +258,7 @@ export async function startFakes({ email = "me@example.com", simulateChecks = fa
       return response.writeHead(200, { "Content-Type": "text/html" }).end(reviews.page(Number(page[1])));
     }
     requests.push({ method: request.method, path: request.url, body: body ? JSON.parse(body) : undefined });
-    if (/^\/app\/installations\/[23]\/access_tokens$/.test(pathname)) {
+    if (/^\/app\/installations\/[2-5]\/access_tokens$/.test(pathname)) {
       try {
         await jwtVerify(bearer, appKeys, { issuer: "1" });
       } catch {

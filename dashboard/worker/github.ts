@@ -93,8 +93,9 @@ async function getToken(env: Env, purpose: keyof typeof PERMISSIONS) {
   const cached = tokens.get(key);
   if (cached && cached.expires > Date.now() + 5 * 60_000) return cached.token;
 
-  // Secrets pasted as one line have \n written out
-  const privateKey = await importPKCS8(env.GITHUB_PRIVATE_KEY.replace(/\\n/g, "\n"), "RS256");
+  // Secrets pasted as one line have \n written out, and Windows PowerShell puts an invisible
+  // character (U+FEFF) in front of piped text, which trim() removes
+  const privateKey = await importPKCS8(env.GITHUB_PRIVATE_KEY.replace(/\\n/g, "\n").trim(), "RS256");
   const now = Math.floor(Date.now() / 1000);
   const appToken = await new SignJWT()
     .setProtectedHeader({ alg: "RS256" })
