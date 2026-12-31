@@ -1,4 +1,4 @@
-import type { Content, EntryState, Folder, NewImage } from "./types";
+import type { Build, Content, EntryState, Folder, NewImage } from "./types";
 
 export type SaveResult =
   | { outcome: "saved" | "unchanged"; state: EntryState }
@@ -21,7 +21,7 @@ async function call(path: string, init?: RequestInit, accept: number[] = []) {
 export const getContent = (): Promise<Content> => call("/api/content");
 
 const entryQuery = (folder: Folder, name: string) => new URLSearchParams({ folder, name });
-export const getEntry = (folder: Folder, name: string): Promise<EntryState> => call(`/api/entry?${entryQuery(folder, name)}`);
+export const getEntry = (folder: Folder, name: string): Promise<EntryState & { build: Build | null }> => call(`/api/entry?${entryQuery(folder, name)}`);
 
 export const toDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -43,6 +43,16 @@ export async function getDraftImages(folder: Folder, name: string, state: EntryS
   );
   return Object.fromEntries(images.flat());
 }
+
+type PublishResult = { outcome: "open"; state: EntryState } | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState };
+
+/** Opens a pull request for the draft at this commit. */
+export const publishDraft = (folder: Folder, name: string, head: string): Promise<PublishResult> =>
+  call(
+    "/api/publish",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, name, head }) },
+    [409],
+  );
 
 interface Draft {
   folder: Folder;

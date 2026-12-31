@@ -17,6 +17,8 @@ export interface Content {
   assets: string[];
   /** For example "notes/my-note" */
   drafts: string[];
+  /** The drafts with an open pull request */
+  inReview: string[];
 }
 
 /** GET /api/entry. The Worker's github.ts explains the fields. */
@@ -28,6 +30,16 @@ export interface EntryState {
     baseOid: string | null;
     images: { path: string }[];
   } | null;
+  review: { number: number; url: string; state: "open" | "merged" } | null;
+}
+
+export type BuildState = "running" | "passed" | "failed";
+
+/** The checks of the entry's pull request. The Worker's reviews.ts explains the fields. */
+export interface Build {
+  state: BuildState;
+  checks: { name: string; state: BuildState; url: string | null }[];
+  previewUrl: string | null;
 }
 
 /** One row in the list */
@@ -40,6 +52,7 @@ export interface Entry {
   tags: string[];
   problems: number;
   draft: boolean;
+  inReview: boolean;
   published: boolean;
 }
 

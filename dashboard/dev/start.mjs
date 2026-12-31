@@ -16,7 +16,7 @@ for (const args of [["build"], ["build", "--mode", "preview"]]) {
   if (spawnSync(process.execPath, [vite, ...args, "--logLevel", "warn"], { cwd, stdio: "inherit" }).status) process.exit(1);
 }
 
-const fakes = await startFakes();
+const fakes = await startFakes({ simulateChecks: true });
 fs.mkdirSync(`${cwd}/.wrangler`, { recursive: true });
 fs.writeFileSync(
   `${cwd}/.wrangler/local.env`,

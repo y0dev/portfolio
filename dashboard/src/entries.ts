@@ -5,7 +5,7 @@ import type { Content, Entry, Folder } from "./types";
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /** One row per entry, newest first. Entries that only exist as a draft come before them. */
-export function readEntries({ files, assets, drafts }: Content): Entry[] {
+export function readEntries({ files, assets, drafts, inReview }: Content): Entry[] {
   const names = new Set(assets);
   const hasDraft = new Set(drafts);
   const published = new Set(files.map((file) => `${file.folder}/${file.name}`));
@@ -21,6 +21,7 @@ export function readEntries({ files, assets, drafts }: Content): Entry[] {
       tags: Array.isArray(data?.tags) ? data.tags.map(String) : [],
       problems: errors.length,
       draft: hasDraft.has(`${folder}/${name}`),
+      inReview: inReview.includes(`${folder}/${name}`),
       published: true,
     };
   });
@@ -28,7 +29,7 @@ export function readEntries({ files, assets, drafts }: Content): Entry[] {
     .filter((id) => !published.has(id))
     .map((id): Entry => {
       const [folder, name] = id.split("/") as [Folder, string];
-      return { folder, name, title: name, time: Infinity, tags: [], problems: 0, draft: true, published: false };
+      return { folder, name, title: name, time: Infinity, tags: [], problems: 0, draft: true, inReview: inReview.includes(id), published: false };
     });
   return [...unpublished, ...rows].sort(
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),

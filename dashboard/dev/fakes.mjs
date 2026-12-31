@@ -45,6 +45,12 @@ function createRepository() {
     }
     return raw(["write-tree"], { env }).toString().trim();
   };
+  /** The tree after merging two commits that changed different files */
+  const mergeTree = (ours, theirs) => {
+    const env = { GIT_INDEX_FILE: path.join(dir, `index-${Math.random()}`) };
+    raw(["read-tree", "-i", "-m", "--aggressive", git("merge-base", ours, theirs), ours, theirs], { env });
+    return raw(["write-tree"], { env }).toString().trim();
+  };
   const commit = (treeId, parents, message) =>
     git("commit-tree", treeId, ...parents.flatMap((parent) => ["-p", parent]), "-m", message);
   const blob = (ref, file) => {
@@ -63,7 +69,7 @@ function createRepository() {
     });
   };
   return {
-    git, raw, attempt, store, tree, commit, blob, folder,
+    git, raw, attempt, store, tree, mergeTree, commit, blob, folder,
     /** Commits files straight to a branch, like an edit made on GitHub. */
     push(branch, files, message = "Edit on GitHub") {
       const parent = git("rev-parse", `refs/heads/${branch}`);
@@ -76,8 +82,69 @@ function createRepository() {
   };
 }
 
+/** Pull requests, the checks on commits, and the comment with Cloudflare's preview address. */
+function createReviews(repo, url, simulate) {
+  const { git, attempt } = repo;
+  const pulls = [];
+  const checks = {};
+  const comments = {};
+  const started = {};
+  const head = (branch) => attempt("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
+  const run = (name, app, status, conclusion = null) => ({ name, status, conclusion, details_url: `${url}/log`, app: { slug: app } });
+  const reviews = {
+    pulls, checks, comments, run,
+    /** What GitHub returns: the head follows its branch until the pull request is closed */
+    view: (pull) => {
+      if (pull.state === "open") pull.head.sha = head(pull.head.ref) ?? pull.head.sha;
+      return pull;
+    },
+    open(branch, base, title, repository = "y0dev/portfolio") {
+      const number = 101 + pulls.length;
+      const pull = {
+        number, title, state: "open", merged_at: null, merge_commit_sha: null, html_url: `${url}/y0dev/portfolio/pull/${number}`,
+        head: { ref: branch, sha: head(branch), repo: { full_name: repository } }, base: { ref: base },
+      };
+      pulls.unshift(pull);
+      return pull;
+    },
+    merge(number, { squash = false } = {}) {
+      const pull = reviews.view(pulls.find((item) => item.number === number));
+      const master = git("rev-parse", "refs/heads/master");
+      const tree = repo.mergeTree(master, pull.head.sha);
+      pull.merge_commit_sha = repo.commit(tree, squash ? [master] : [master, pull.head.sha], `Merge pull request #${number}`);
+      git("update-ref", "refs/heads/master", pull.merge_commit_sha);
+      Object.assign(pull, { state: "closed", merged_at: new Date().toISOString() });
+      return pull.merge_commit_sha;
+    },
+    checksOf(sha) {
+      if (!simulate) return checks[sha] ?? [];
+      const seconds = (Date.now() - (started[sha] ??= Date.now())) / 1000;
+      if (seconds < 3) return [];
+      const at = (end) => (seconds < end ? ["in_progress"] : ["completed", "success"]);
+      return [run("build", "github-actions", ...at(12)), run("Workers Builds: portfolio", "cloudflare-workers-and-pages", ...at(15))];
+    },
+    page(number) {
+      const pull = pulls.find((item) => item.number === number);
+      if (!pull) return "<p>Not found</p>";
+      const text = (value) => value.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
+      const button = pull.state === "open" ? '<form method="post"><button>Merge</button></form>' : "<p>Merged. Go back to the dashboard.</p>";
+      return `<!doctype html><meta charset="utf-8"><title>Local stand-in for GitHub</title><h1>${text(pull.title)}</h1>
+        <p>This page stands in for pull request #${number} on GitHub. Merging only changes the temporary copy.</p>${button}`;
+    },
+  };
+  return reviews;
+}
+
+/** The permission a request needs on GitHub, as [name, level]. */
+function permissionFor(method, pathname) {
+  if (pathname === "/graphql") return ["contents", "read"];
+  if (/\/(pulls|issues)\b/.test(pathname)) return ["pull_requests", method === "GET" ? "read" : "write"];
+  if (pathname.endsWith("/check-runs")) return ["checks", "read"];
+  return ["contents", method === "GET" ? "read" : "write"];
+}
+
 /** The parts of GitHub's API that the Worker uses. Returns [status, body]. */
-function handle(repo, method, pathname, params, body) {
+function handle(repo, reviews, method, pathname, params, body) {
   const { git, attempt } = repo;
   if (pathname === "/graphql") {
     const { variables, query } = body;
@@ -94,6 +161,10 @@ function handle(repo, method, pathname, params, body) {
         })),
         drafts: { nodes: branches.map((ref) => ({
           name: ref.replace("refs/heads/content/", ""),
+          target: { oid: git("rev-parse", ref) },
+          pulls: { nodes: reviews.pulls
+            .filter((pull) => `refs/heads/${pull.head.ref}` === ref && pull.head.repo.full_name === "y0dev/portfolio" && (pull.state === "open" || pull.merged_at))
+            .map((pull) => ({ state: pull.merged_at ? "MERGED" : "OPEN", headRefOid: reviews.view(pull).head.sha })) },
           compare: { behindBy: Number(git("rev-list", "--count", `${variables.base}..${ref}`)) },
         })) },
       } } }];
@@ -121,6 +192,20 @@ function handle(repo, method, pathname, params, body) {
     });
     return [200, { ahead_by: Number(git("rev-list", "--count", `${base}..${head}`)), merge_base_commit: { sha: start }, files }];
   }
+  if (method === "GET" && route === "pulls") {
+    const branch = params.get("head").replace("y0dev:", "");
+    return [200, reviews.pulls.filter((pull) => pull.head.ref === branch && pull.base.ref === params.get("base")).map(reviews.view)];
+  }
+  if (method === "POST" && route === "pulls") {
+    if (reviews.pulls.some((pull) => pull.state === "open" && pull.head.ref === body.head && pull.head.repo.full_name === "y0dev/portfolio")) {
+      return [422, { message: "A pull request already exists" }];
+    }
+    return [201, reviews.open(body.head, body.base, body.title)];
+  }
+  if (method === "GET" && (match = /^commits\/(\w+)\/check-runs$/.exec(route))) {
+    return [200, { check_runs: reviews.checksOf(match[1]) }];
+  }
+  if (method === "GET" && (match = /^issues\/(\d+)\/comments$/.exec(route))) return [200, reviews.comments[match[1]] ?? []];
   if (method === "GET" && (match = /^contents\/(.+)$/.exec(route))) {
     const sha = attempt("rev-parse", "--verify", "--quiet", `${params.get("ref")}:${match[1]}`);
     if (!sha) return [404, { message: "Not Found" }];
@@ -144,7 +229,7 @@ function handle(repo, method, pathname, params, body) {
   return [404, { message: "Not Found" }];
 }
 
-export async function startFakes({ email = "me@example.com" } = {}) {
+export async function startFakes({ email = "me@example.com", simulateChecks = false } = {}) {
   const access = await generateKeyPair("RS256");
   const app = await generateKeyPair("RS256", { extractable: true });
   const jwks = { keys: [{ ...(await exportJWK(access.publicKey)), kid: "test", alg: "RS256" }] };
@@ -152,6 +237,7 @@ export async function startFakes({ email = "me@example.com" } = {}) {
   const requests = [];
   const repo = createRepository();
   const hooks = {};
+  let reviews;
 
   const server = http.createServer(async (request, response) => {
     let body = "";
@@ -162,22 +248,31 @@ export async function startFakes({ email = "me@example.com" } = {}) {
     const { pathname, searchParams } = new URL(request.url, "http://localhost");
 
     if (pathname === "/cdn-cgi/access/certs") return send(200, jwks);
+    const page = /^\/y0dev\/portfolio\/pull\/(\d+)$/.exec(pathname);
+    if (page) {
+      if (request.method === "POST") {
+        // Other websites must not be able to press the button, even here
+        if (request.headers["sec-fetch-site"] !== "same-origin") return send(403, { message: "Not allowed" });
+        reviews.merge(Number(page[1]));
+      }
+      return response.writeHead(200, { "Content-Type": "text/html" }).end(reviews.page(Number(page[1])));
+    }
     requests.push({ method: request.method, path: request.url, body: body ? JSON.parse(body) : undefined });
-    if (pathname === "/app/installations/2/access_tokens") {
+    if (/^\/app\/installations\/[23]\/access_tokens$/.test(pathname)) {
       try {
         await jwtVerify(bearer, appKeys, { issuer: "1" });
       } catch {
         return send(401, { message: "Bad app token" });
       }
-      const access = JSON.parse(body).permissions.contents;
-      return send(201, { token: `${access}-token`, expires_at: new Date(Date.now() + 3_600_000).toISOString() });
+      return send(201, { token: JSON.stringify(JSON.parse(body).permissions), expires_at: new Date(Date.now() + 3_600_000).toISOString() });
     }
-    const needsWrite = request.method !== "GET" && pathname !== "/graphql";
-    if (bearer !== "write-token" && (needsWrite || bearer !== "read-token")) return send(403, { message: "Not allowed" });
+    const [permission, level] = permissionFor(request.method, pathname);
+    const allowed = bearer?.startsWith("{") ? JSON.parse(bearer)[permission] : undefined;
+    if (allowed !== "write" && allowed !== level) return send(403, { message: `Needs ${permission}: ${level}` });
     try {
       const parsed = body ? JSON.parse(body) : undefined;
       hooks.before?.(request.method, pathname, parsed);
-      const [status, value, file] = handle(repo, request.method, decodeURIComponent(pathname), searchParams, parsed);
+      const [status, value, file] = handle(repo, reviews, request.method, decodeURIComponent(pathname), searchParams, parsed);
       if (file && request.headers.accept.includes("raw")) return response.writeHead(status).end(file);
       send(status, value);
     } catch (error) {
@@ -186,9 +281,11 @@ export async function startFakes({ email = "me@example.com" } = {}) {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${server.address().port}`;
+  reviews = createReviews(repo, url, simulateChecks);
 
   return {
     url,
+    reviews,
     requests,
     repo,
     /** Set `before` to change something just before a request is handled. */
