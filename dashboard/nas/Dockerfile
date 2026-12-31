@@ -25,4 +25,5 @@ USER node
 EXPOSE 4000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s \
   CMD ["node", "-e", "fetch('http://127.0.0.1:4000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-CMD ["node", "dist-server/main.mjs"]
+# One of the packages mentions an experimental part of Node that the dashboard doesn't use
+CMD ["node", "--disable-warning=ExperimentalWarning", "dist-server/main.mjs"]

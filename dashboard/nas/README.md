@@ -101,8 +101,8 @@ Use a VPN to reach the NAS, such as Tailscale or the one built into your NAS or 
 | You see | What to do |
 | --- | --- |
 | `Missing settings` or `Can't use the GitHub key` in the log | Fix what it names, then run `docker compose up -d` |
-| `GitHub: not working yet` with `401` | The App ID or the key is wrong, or the NAS's clock is |
-| `GitHub: not working yet` with `404` | The installation ID is wrong |
+| `GitHub: not working yet` with `401` | The key doesn't belong to this App, or the NAS's clock is wrong |
+| `GitHub: not working yet` with `404` | The App ID or the installation ID is wrong |
 | `administratively prohibited` from `ssh` | The NAS doesn't allow tunnels. Set `AllowTcpForwarding yes` in its `/etc/ssh/sshd_config` and restart SSH. Synology turns this off by default |
 | `Address already in use` from `ssh` | Something else uses port 4000, such as `npm run dev`. Use `-L 4001:127.0.0.1:4000` and open port 4001 |
 | `Unknown address` in the browser | Open it as `localhost`, not under the NAS's name |

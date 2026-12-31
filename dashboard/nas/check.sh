@@ -12,17 +12,24 @@ url=http://localhost:4000
 
 openssl genrsa -traditional -out github-key.pem 2048 2> /dev/null
 chmod 600 github-key.pem
-hash=$(node --no-warnings -e "import('../server/sign-in.ts').then(async (m) => console.log(await m.hashPassword('only used in this check')))")
-printf 'DASHBOARD_PASSWORD_HASH=%s\nGITHUB_APP_ID=1\nGITHUB_INSTALLATION_ID=1\n' "$hash" > settings.env
 printf 'DASHBOARD_UID=%s\nDASHBOARD_GID=%s\n' "$(id -u)" "$(id -g)" > .env
 
+cp settings.example settings.env
 docker compose build
+
+# Type a password as you would in a terminal
+password='only used in this check'
+output=$( (sleep 4; printf '%s\r' "$password"; sleep 2; printf '%s\r' "$password"; sleep 4) |
+  script -qec 'docker compose run --rm dashboard node dist-server/main.mjs set-password' /dev/null | tr -d '\r')
+if grep -q "$password" <<< "$output"; then fail "The password was shown while typing"; fi
+line=$(grep -o 'DASHBOARD_PASSWORD_HASH=scrypt.*' <<< "$output") || fail "set-password printed no setting"
+printf '%s\nGITHUB_APP_ID=1\nGITHUB_INSTALLATION_ID=1\n' "$line" > settings.env
 docker compose up -d --wait || fail "The container didn't start"
 
 [ "$(status $url/login)" = 200 ] || fail "No sign-in page"
 [ "$(status $url/)" = 303 ] || fail "The dashboard opened without signing in"
 [ "$(status $url/api/content)" = 401 ] || fail "The API answered without signing in"
-curl -s -o /dev/null -c cookies -H 'Sec-Fetch-Site: same-origin' --data-urlencode 'password=only used in this check' $url/login
+curl -s -o /dev/null -c cookies -H 'Sec-Fetch-Site: same-origin' --data-urlencode "password=$password" $url/login
 [ "$(status -b cookies $url/)" = 200 ] || fail "Signing in didn't work"
 [ "$(status -b cookies $url/preview.html)" = 200 ] || fail "The preview is missing"
 

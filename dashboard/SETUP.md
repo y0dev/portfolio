@@ -141,7 +141,7 @@ Pick something you want to keep, because the dashboard can't delete published en
 | `Sign in first` | Access isn't on for this Worker |
 | `Sign in again`, every time | `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` is wrong |
 | `This account can't use the dashboard` | `ALLOWED_EMAIL` differs from your Cloudflare login's email |
-| `Something went wrong` | Run `npx wrangler tail`, then try again. `401` for `access_tokens` means a wrong App ID or key, `404` a wrong installation ID, and `403` or `422` a missing permission |
+| `Something went wrong` | Run `npx wrangler tail`, then try again. `401` for `access_tokens` means a wrong key, `404` a wrong App ID or installation ID, and `403` or `422` a missing permission |
 | Saving fails with a message about `workflows` | A file in `.github/workflows` changed on `master` after the draft began. Update the draft's branch on GitHub |
 | Error 1102 | The request took more CPU time than the free plan allows |
 
