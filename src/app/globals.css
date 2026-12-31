@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The dashboard is a separate app: keep its classes out of the public CSS */
+@source not "../../dashboard";
 
 :root {
   --background: oklch(97% 0.008 75);
