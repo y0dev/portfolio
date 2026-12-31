@@ -15,6 +15,7 @@
 !README.mds
 # Articles and notes
 !/content/**/*.md
+!/dashboard/README.md
 
 # Built from content/ by npm run content:generate
 /src/data/generated/
@@ -48,8 +49,10 @@ yarn-error.log*
 package-lock.json
 # Cloudflare needs the root lockfile for reproducible installs
 !/package-lock.json
+!/dashboard/package-lock.json
 *articles.json
 *.html
+!/dashboard/*.html
 *notes.json
 # Read by the publishing scripts
 !/src/assets/json/articles.json
