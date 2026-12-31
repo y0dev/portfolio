@@ -23,6 +23,7 @@ def get_category_tags() -> dict:
         "system programming": ["Low-Level Programming", "Assembly", "Embedded"],
         "web development": ["HTML", "CSS", "JavaScript", "ReactJS", "NodeJS"],
         "cryptography": ["Cryptography", "Randomness Testing", "Security", "Encryption"],
+        "embroidery": ["Embroidery", "Digitizing", "Hatch"],
         "default": ["Template", "Info", "Beginner"],
     }
     return category_tags
@@ -85,6 +86,7 @@ def get_image_info_for_category(category: str) -> dict:
         ("docker",): {"alt": "docker-image", "name": "images/docker.png"},
         ("jenkins",): {"alt": "jenkins-image", "name": "images/jenkins.png"},
         ("cryptography",): {"alt": "crypto-img", "name": "images/crypto.png"},
+        ("embroidery",): {"alt": "embroidery-img", "name": "images/embroidery.png"},
     }
 
     for categories, image_info in image_mappings.items():

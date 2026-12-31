@@ -46,6 +46,9 @@ package-lock.json
 *articles.json
 *.html
 *notes.json
+# Read by the publishing scripts
+!/src/assets/json/articles.json
+!/src/assets/json/notes.json
 
 # env files (can opt-in for committing if needed)
 .env*

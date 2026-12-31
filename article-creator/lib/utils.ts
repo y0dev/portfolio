@@ -32,8 +32,26 @@ export function slugifyTitle(title: string): string {
  * @param {string} date - The date to format
  * @returns {string} The formatted date
  */
+/*
+ * Parse a date string. Date-only ISO strings ("2026-11-26") are read as local dates,
+ * because new Date("2026-11-26") is midnight UTC and shows as the previous day in US time zones.
+ */
+function parseLocalDate(date: string): Date {
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (isoDate) {
+    return new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]));
+  }
+  return new Date(date);
+}
+
+/* Format a Date as YYYY-MM-DD using its local calendar day */
+function toLocalISODate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function formatDate(date: string): string {
-  const dateObj = new Date(date);
+  const dateObj = parseLocalDate(date);
   if (isNaN(dateObj.getTime())) {
     return date;
   }
@@ -45,7 +63,7 @@ export function formatDate(date: string): string {
 }
 
 export function formatDateFull(date: string): string {
-  const dateObj = new Date(date);
+  const dateObj = parseLocalDate(date);
   if (isNaN(dateObj.getTime())) {
     return date;
   }
@@ -247,6 +265,14 @@ const categories = [
     }
   },
   {
+    name: "embroidery",
+    tags: ["Embroidery", "Digitizing", "Hatch"],
+    image: {
+      alt: "embroidery-img",
+      name: "images/embroidery.png"
+    }
+  },
+  {
     name: "default",
     tags: ["Template", "Info", "Beginner"],
     image: {
@@ -397,18 +423,18 @@ export function parseMarkdownFile(markdownContent: string): ParsedMarkdown {
     try {
       const parsedDate = new Date(date);
       if (!isNaN(parsedDate.getTime())) {
-        dateISO = parsedDate.toISOString().split('T')[0];
+        dateISO = toLocalISODate(parsedDate);
       } else {
         // If parsing fails, use current date as fallback
-        dateISO = new Date().toISOString().split('T')[0];
+        dateISO = toLocalISODate(new Date());
       }
     } catch (e) {
       // If parsing fails, use current date as fallback
-      dateISO = new Date().toISOString().split('T')[0];
+      dateISO = toLocalISODate(new Date());
     }
   } else if (!date) {
     // If no date provided, use current date
-    dateISO = new Date().toISOString().split('T')[0];
+    dateISO = toLocalISODate(new Date());
   }
   
   return {
