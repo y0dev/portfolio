@@ -167,7 +167,7 @@ function EntryRow({ entry, selected }: { entry: Entry; selected: boolean }) {
         <span className="block font-medium leading-snug">{entry.title}</span>
         <span className="mt-1 block text-xs text-dr-text-muted">
           {entry.folder === "notes" ? "Note" : "Article"} · {entry.published ? (entry.date ?? "no date") : "not published"}
-          {entry.draft && <strong className="text-[var(--dr-amber-deep)]"> · Draft</strong>}
+          {entry.draft && <strong className="text-[var(--dr-amber-deep)]"> · {entry.inReview ? "In review" : "Draft"}</strong>}
           {entry.problems > 0 && <strong className="text-red-700 dark:text-red-400"> · {entry.problems} to fix</strong>}
         </span>
       </a>

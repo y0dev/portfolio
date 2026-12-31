@@ -76,7 +76,7 @@ test("returns all content from one commit", async () => {
 test("reads with a token that can only read this repository", async () => {
   await call("/api/content", { token: await fakes.signIn(), vars: { GITHUB_API: `${fakes.url}/` } }).catch(() => {});
   const request = fakes.requests.find((r) => r.path.includes("access_tokens"));
-  assert.deepEqual(request.body, { repositories: ["portfolio"], permissions: { contents: "read" } });
+  assert.deepEqual(request.body, { repositories: ["portfolio"], permissions: { contents: "read", pull_requests: "read", checks: "read" } });
 });
 
 test("hides the details when GitHub fails", async () => {

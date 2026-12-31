@@ -5,9 +5,10 @@ import Conflict from "./Conflict";
 import ImagePicker from "./ImagePicker";
 import type { PickedImage } from "./ImagePicker";
 import PreviewFrame from "./PreviewFrame";
-import { getDraftImages, getEntry, saveDraft } from "./api";
+import Publishing from "./Publishing";
+import { getDraftImages, getEntry, publishDraft, saveDraft } from "./api";
 import { checkEntry, renderEntry } from "./entries";
-import type { Content, EntryState, Folder, NewImage } from "./types";
+import type { Build, Content, EntryState, Folder, NewImage } from "./types";
 import { BUTTON, INPUT, LINK, PRIMARY } from "./ui";
 
 interface Fields {
@@ -62,7 +63,7 @@ interface EntryProps {
 /** Loads the latest version from GitHub before editing starts. */
 export default function EntryEditor(props: EntryProps) {
   const { folder, name, created } = props;
-  const [loaded, setLoaded] = useState<{ state: EntryState; images: Record<string, string> }>();
+  const [loaded, setLoaded] = useState<{ state: EntryState & { build: Build | null }; images: Record<string, string> }>();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -92,7 +93,7 @@ export default function EntryEditor(props: EntryProps) {
 
 interface EditorProps extends EntryProps {
   source: string;
-  initial: EntryState;
+  initial: EntryState & { build: Build | null };
   draftImages: Record<string, string>;
 }
 
@@ -100,7 +101,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   // `source` is the file the form's changes are applied to. Without fields, it is edited directly.
   const [source, setSource] = useState(opened);
   const [fields, setFields] = useState(() => readFields(opened));
-  const [state, setState] = useState(initial);
+  const [state, setState] = useState<EntryState>(initial);
   // The versions this editor has dealt with. The server refuses to save over anything newer.
   const [seen, setSeen] = useState({
     head: initial.draft?.head ?? null,
@@ -110,7 +111,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const [savedImages, setSavedImages] = useState(draftImages);
   const publishedOid = state.base.file?.oid ?? null;
   const [conflict, setConflict] = useState<"draft" | "published" | null>(seen.baseOid !== publishedOid ? "published" : null);
-  const [status, setStatus] = useState<{ kind: "idle" | "saving" | "saved" | "error"; message?: string }>({ kind: "idle" });
+  const [status, setStatus] = useState<{ kind: "idle" | "saving" | "publishing" | "saved" | "error"; message?: string }>({ kind: "idle" });
   const [pane, setPane] = useState<"write" | "preview">("write");
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const [picker, setPicker] = useState<"cover" | "body" | null>(null);
@@ -160,6 +161,37 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     setFields(readFields(next));
   }
 
+  async function publish() {
+    if (!seen.head) return;
+    setStatus({ kind: "publishing" });
+    try {
+      const result = await publishDraft(folder, name, seen.head);
+      setState(result.state);
+      if (result.outcome === "conflict") setConflict(result.reason);
+      setStatus({ kind: "idle" });
+      onSaved();
+    } catch (error) {
+      setStatus({ kind: "error", message: `No pull request opened: ${(error as Error).message}` });
+    }
+  }
+
+  /** Follows the pull request. Text only changes here when it is certain that nothing gets lost. */
+  function follow(next: EntryState) {
+    if (status.kind === "saving" || status.kind === "publishing") return;
+    const nextOid = next.base.file?.oid ?? null;
+    const merged = next.review?.state === "merged" && next.draft === null && state.draft !== null;
+    if (merged && nextOid === state.draft!.file.oid) {
+      // Exactly the draft seen here is now the published version, so later edits build on that
+      setSeen({ head: null, baseOid: nextOid });
+      setState(next);
+      onSaved();
+    } else if (next.draft?.head === state.draft?.head && nextOid === publishedOid) {
+      setState(next);
+      if (next.review?.state !== state.review?.state) onSaved();
+    }
+    // Anything else is a change from elsewhere, which saving or reopening deals with
+  }
+
   async function save() {
     setStatus({ kind: "saving" });
     try {
@@ -176,7 +208,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setStatus({ kind: "saved", message: result.outcome === "saved" ? "Draft saved" : "Nothing to save" });
       onSaved();
     } catch (error) {
-      setStatus({ kind: "error", message: (error as Error).message });
+      setStatus({ kind: "error", message: `Not saved: ${(error as Error).message}` });
     }
   }
 
@@ -212,6 +244,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     set({ body: `${before}${before && "\n\n"}${markdown}\n${after && "\n"}${after}` });
   }
 
+  const busy = status.kind === "saving" || status.kind === "publishing";
   const path = `content/${folder}/${name}.md`;
   if (conflict) {
     const theirs = conflict === "draft" ? state.draft?.file.text : state.base.file?.text;
@@ -239,13 +272,18 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
           </span>
           <button className={BUTTON} onClick={() => setDark(!dark)}>{dark ? "Preview light theme" : "Preview dark theme"}</button>
           <span role="status" className="ml-auto text-sm text-dr-text-muted">
-            {status.kind === "saving" ? "Saving…" : status.kind === "saved" && !dirty ? status.message : dirty ? "Not saved" : state.draft ? "Draft" : "Published"}
+            {status.kind === "saving" ? "Saving…" : status.kind === "saved" && !dirty ? status.message : dirty ? "Not saved" : state.draft ? (state.review ? "In review" : "Draft") : "Published"}
           </span>
-          <button className={PRIMARY} disabled={!dirty || !!problem || status.kind === "saving"} onClick={() => void save()}>Save draft</button>
+          <button className={PRIMARY} disabled={!dirty || !!problem || busy} onClick={() => void save()}>Save draft</button>
         </div>
+        <Publishing
+          folder={folder} name={name} state={state} initialBuild={initial.build} siteUrl={content.siteUrl}
+          blocked={dirty ? "Save the draft first." : errors.length ? "Fix the listed problems first." : ""}
+          busy={busy} publishing={status.kind === "publishing"} onPublish={() => void publish()} onUpdate={follow}
+        />
         {(status.kind === "error" || problem) && (
           <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-400">
-            {status.kind === "error" ? `Not saved: ${status.message}` : `Can't apply this change: ${problem}`}
+            {status.kind === "error" ? status.message : `Can't apply this change: ${problem}`}
           </p>
         )}
       </header>

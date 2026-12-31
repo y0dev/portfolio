@@ -1,5 +1,8 @@
 import { SignJWT, importPKCS8 } from "jose";
+import { validateEntry } from "../../scripts/content/core.mjs";
 import type { Env } from "./env.ts";
+import { findReview, readBuild } from "./reviews.ts";
+import type { Build, Review } from "./reviews.ts";
 
 const DEFAULT_API = "https://api.github.com";
 const ASSETS = "public/assets/";
@@ -31,6 +34,8 @@ export interface EntryState {
     baseOid: string | null;
     images: { path: string; sha: string }[];
   } | null;
+  /** The pull request for this draft, or the one that published the entry last */
+  review: Review | null;
 }
 
 export class GitHubError extends Error {
@@ -59,7 +64,7 @@ async function request(env: Env, path: string, token: string, init: { method?: s
   return response;
 }
 
-async function api(env: Env, path: string, token: string, body?: unknown, method?: string): Promise<any> {
+export async function api(env: Env, path: string, token: string, body?: unknown, method?: string): Promise<any> {
   return (await request(env, path, token, { method, body: body === undefined ? undefined : JSON.stringify(body) })).json();
 }
 
@@ -75,9 +80,16 @@ async function query(env: Env, token: string, text: string, variables: Record<st
 
 const tokens = new Map<string, { token: string; expires: number }>();
 
-/** A one-hour token for this repository only. Pages that only read never hold one that can write. */
-async function getToken(env: Env, contents: "read" | "write") {
-  const key = [env.GITHUB_API, env.GITHUB_APP_ID, env.GITHUB_INSTALLATION_ID, contents].join(" ");
+/** What each kind of request may do on GitHub, and nothing more. */
+const PERMISSIONS = {
+  read: { contents: "read", pull_requests: "read", checks: "read" },
+  save: { contents: "write", pull_requests: "read" },
+  publish: { contents: "read", pull_requests: "write" },
+};
+
+/** A one-hour token for this repository only. */
+async function getToken(env: Env, purpose: keyof typeof PERMISSIONS) {
+  const key = [env.GITHUB_API, env.GITHUB_APP_ID, env.GITHUB_INSTALLATION_ID, purpose].join(" ");
   const cached = tokens.get(key);
   if (cached && cached.expires > Date.now() + 5 * 60_000) return cached.token;
 
@@ -95,17 +107,18 @@ async function getToken(env: Env, contents: "read" | "write") {
     env,
     `/app/installations/${encodeURIComponent(env.GITHUB_INSTALLATION_ID)}/access_tokens`,
     appToken,
-    { repositories: [env.GITHUB_REPO], permissions: { contents } },
+    { repositories: [env.GITHUB_REPO], permissions: PERMISSIONS[purpose] },
   );
   tokens.set(key, { token, expires: Date.parse(expires_at) });
   return token as string;
 }
 
-const repoPath = (env: Env) => `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+export const repoPath = (env: Env) => `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 export const contentPath = (folder: Folder, name: string) => `content/${folder}/${name}.md`;
 /** The only branches this app ever writes to. */
-const draftRef = (folder: Folder, name: string) => `${DRAFTS}${folder}/${name}`;
+const draftBranch = (folder: Folder, name: string) => `content/${folder}/${name}`;
+const draftRef = (folder: Folder, name: string) => `refs/heads/${draftBranch(folder, name)}`;
 
 function readBlob(blob: { oid: string; isTruncated: boolean; text: string | null } | null | undefined, path: string) {
   if (!blob?.oid) return null;
@@ -126,7 +139,14 @@ const LIST_QUERY = `
         }
       }
       drafts: refs(refPrefix: "${DRAFTS}", first: 100) {
-        nodes { name compare(headRef: $baseBranch) { behindBy } }
+        nodes {
+          name
+          target { oid }
+          compare(headRef: $baseBranch) { behindBy }
+          pulls: associatedPullRequests(
+            first: 5, baseRefName: $baseBranch, states: [OPEN, MERGED], orderBy: { field: CREATED_AT, direction: DESC }
+          ) { nodes { state headRefOid } }
+        }
       }
     }
   }
@@ -134,13 +154,13 @@ const LIST_QUERY = `
     object { ... on Tree { entries { name type object { ... on Blob { oid isTruncated text } } } } }
   }`;
 
-async function listAssets(env: Env, token: string, commit: string): Promise<string[]> {
+async function listFiles(env: Env, token: string, commit: string): Promise<string[]> {
   const { tree, truncated } = await api(env, `${repoPath(env)}/git/trees/${commit}?recursive=1`, token);
   if (truncated) throw new Error("GitHub didn't return the full list of files");
-  return tree
-    .filter((item: { path: string; type: string }) => item.type === "blob" && item.path.startsWith(ASSETS))
-    .map((item: { path: string }) => item.path.slice(ASSETS.length));
+  return tree.filter((item: { type: string }) => item.type === "blob").map((item: { path: string }) => item.path);
 }
+
+const assetsIn = (files: string[]) => files.filter((path) => path.startsWith(ASSETS)).map((path) => path.slice(ASSETS.length));
 
 /** Every published article and note, the names of all assets, and which entries have a draft. */
 export async function readContent(env: Env) {
@@ -155,14 +175,21 @@ export async function readContent(env: Env) {
       files.push({ folder, name: name.slice(0, -3), text: readBlob(object, name)!.text });
     }
   }
+  const branches = (drafts?.nodes ?? []).filter(
+    ({ name, target, compare, pulls }: any) =>
+      /^(articles|notes)\/[^/]+$/.test(name) &&
+      // Without commits of its own, a branch has been merged already. A squashed merge leaves
+      // its commits behind, but then the merged pull request ends where the branch does.
+      compare?.behindBy > 0 &&
+      !pulls.nodes.some((pull: any) => pull.state === "MERGED" && pull.headRefOid === target.oid),
+  );
   return {
     commit: commit.oid as string,
     files,
-    assets: await listAssets(env, token, commit.oid),
-    drafts: (drafts?.nodes ?? [])
-      // Without commits of its own, a branch has been merged already
-      .filter((ref: any) => ref.compare?.behindBy > 0 && /^(articles|notes)\/[^/]+$/.test(ref.name))
-      .map((ref: any) => ref.name as string),
+    assets: assetsIn(await listFiles(env, token, commit.oid)),
+    drafts: branches.map((ref: any) => ref.name as string),
+    /** Drafts with an open pull request */
+    inReview: branches.filter((ref: any) => ref.pulls.nodes.some((pull: any) => pull.state === "OPEN")).map((ref: any) => ref.name as string),
   };
 }
 
@@ -177,7 +204,15 @@ const ENTRY_QUERY = `
     target { ... on Commit { oid file(path: $path) { object { ... on Blob { oid isTruncated text } } } } }
   }`;
 
-async function loadEntry(env: Env, token: string, folder: Folder, name: string) {
+interface Loaded {
+  state: EntryState;
+  /** Where the entry's branch is now, also when it holds nothing new */
+  branchHead: string | undefined;
+  /** The branch was squashed or rebased into the published one, so its commits aren't part of that */
+  leftover: boolean;
+}
+
+async function loadEntry(env: Env, token: string, folder: Folder, name: string): Promise<Loaded> {
   const path = contentPath(folder, name);
   const found = await query(env, token, ENTRY_QUERY, { draft: draftRef(folder, name), path });
   const base: EntryState["base"] = {
@@ -185,11 +220,14 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string) 
     file: readBlob(found.base.target.file?.object, path),
   };
   const head: string | undefined = found.draft?.target?.oid;
-  if (!head) return { state: { base, draft: null } as EntryState, branchHead: undefined };
+  const review = await findReview(env, token, draftBranch(folder, name), head);
+  if (!head) return { state: { base, draft: null, review }, branchHead: undefined, leftover: false };
 
   // Three-dot comparison: what the draft changed since it left the published branch
   const compare = await api(env, `${repoPath(env)}/compare/${base.commit}...${head}`, token);
-  if (compare.ahead_by === 0) return { state: { base, draft: null } as EntryState, branchHead: head };
+  if (compare.ahead_by === 0 || review?.state === "merged") {
+    return { state: { base, draft: null, review }, branchHead: head, leftover: compare.ahead_by > 0 };
+  }
 
   const start: string = compare.merge_base_commit.sha;
   let baseOid = base.file?.oid ?? null;
@@ -207,11 +245,13 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string) 
   const images = compare.files
     .filter((item: any) => item.status !== "removed" && item.filename.startsWith(ASSETS))
     .map((item: any) => ({ path: item.filename.slice(ASSETS.length), sha: item.sha }));
-  return { state: { base, draft: { head, file, baseOid, images } } as EntryState, branchHead: head };
+  return { state: { base, draft: { head, file, baseOid, images }, review }, branchHead: head, leftover: false };
 }
 
-export async function readEntry(env: Env, folder: Folder, name: string) {
-  return (await loadEntry(env, await getToken(env, "read"), folder, name)).state;
+export async function readEntry(env: Env, folder: Folder, name: string): Promise<EntryState & { build: Build | null }> {
+  const token = await getToken(env, "read");
+  const { state } = await loadEntry(env, token, folder, name);
+  return { ...state, build: state.review && (await readBuild(env, token, state.review)) };
 }
 
 /** An image that is only on a draft, so the public site can't show it yet. */
@@ -226,7 +266,7 @@ export async function readImage(env: Env, folder: Folder, name: string, image: s
 
 /** Stores an image. It isn't part of any branch until a draft that uses it is saved. */
 export async function storeImage(env: Env, base64: string): Promise<string> {
-  const token = await getToken(env, "write");
+  const token = await getToken(env, "save");
   // Base64 needs no escaping, and skipping JSON.stringify saves time on a large string
   const body = `{"encoding":"base64","content":"${base64}"}`;
   const response = await request(env, `${repoPath(env)}/git/blobs`, token, { body });
@@ -254,8 +294,8 @@ export type SaveResult =
  */
 export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   const { folder, name, text, images } = draft;
-  const token = await getToken(env, "write");
-  const { state, branchHead } = await loadEntry(env, token, folder, name);
+  const token = await getToken(env, "save");
+  const { state, branchHead, leftover } = await loadEntry(env, token, folder, name);
   const { base, draft: current } = state;
 
   if ((current?.head ?? null) !== draft.head) return { outcome: "conflict", reason: "draft", state };
@@ -266,14 +306,16 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   if (!catchUp && images.length === 0 && text === (current?.file ?? base.file)?.text) return { outcome: "unchanged", state };
 
   if (images.length) {
-    const taken = new Set(await listAssets(env, token, base.commit));
+    const taken = new Set(assetsIn(await listFiles(env, token, base.commit)));
     for (const { path } of current?.images ?? []) taken.add(path);
     const clash = images.find(({ path }) => taken.has(path));
     if (clash) return { outcome: "image-exists", path: clash.path };
   }
 
   const onBase = current === null || catchUp;
-  const parents = current === null ? [base.commit] : catchUp ? [current.head, base.commit] : [current.head];
+  // Building on a leftover branch keeps this an ordinary update, without forcing
+  const parents =
+    current === null ? [base.commit, ...(leftover ? [branchHead!] : [])] : catchUp ? [current.head, base.commit] : [current.head];
   const git = `${repoPath(env)}/git`;
   const from = await api(env, `${git}/commits/${onBase ? base.commit : current.head}`, token);
   const blob = { mode: "100644", type: "blob" };
@@ -305,4 +347,49 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
     return { outcome: "conflict", reason: "draft", state: latest.state };
   }
   return { outcome: "saved", state: (await loadEntry(env, token, folder, name)).state };
+}
+
+export type PublishResult =
+  | { outcome: "open"; state: EntryState }
+  | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState }
+  | { outcome: "invalid"; errors: string[] };
+
+/** Opens a pull request for the draft as saved on GitHub. Merging it is up to you, on GitHub. */
+export async function publishDraft(env: Env, folder: Folder, name: string, head: string): Promise<PublishResult> {
+  const token = await getToken(env, "publish");
+  const { state } = await loadEntry(env, token, folder, name);
+  const { base, draft, review } = state;
+  if (draft?.head !== head) return { outcome: "conflict", reason: "draft", state };
+  if (review) return { outcome: "open", state };
+  if ((base.file?.oid ?? null) !== draft.baseOid) return { outcome: "conflict", reason: "published", state };
+
+  // The same check as the site build, on what the published branch will hold after merging
+  const files = new Set(await listFiles(env, token, base.commit));
+  for (const { path } of draft.images) files.add(ASSETS + path);
+  const other = contentPath(folder === "notes" ? "articles" : "notes", name);
+  const { data, errors } = validateEntry(draft.file.text, {
+    folder,
+    filename: name,
+    assetExists: (image) => files.has(ASSETS + image),
+    slugOwner: () => (files.has(other) ? other : undefined),
+  });
+  if (errors.length) return { outcome: "invalid", errors };
+
+  const type = folder === "notes" ? "note" : "article";
+  try {
+    await api(env, `${repoPath(env)}/pulls`, token, {
+      title: `${base.file ? "Update" : "Add"} ${type}: ${data.title}`.slice(0, 200),
+      head: draftBranch(folder, name),
+      base: env.GITHUB_BRANCH,
+      body: `${base.file ? "Updates" : "Adds"} \`${contentPath(folder, name)}\`. Merging this publishes it at ${new URL(`/${type}/${name}/`, env.SITE_URL).href}`,
+      maintainer_can_modify: false,
+    });
+  } catch (error) {
+    // Another tab may have opened one a moment ago
+    if (!(error instanceof GitHubError) || error.status !== 422) throw error;
+    const latest = await loadEntry(env, token, folder, name);
+    if (latest.state.review?.state !== "open") throw error;
+    return { outcome: "open", state: latest.state };
+  }
+  return { outcome: "open", state: (await loadEntry(env, token, folder, name)).state };
 }

@@ -1,6 +1,6 @@
 import { FOLDERS, SLUG, parseFile } from "../../scripts/content/core.mjs";
 import { checkAccess } from "./access.ts";
-import { GitHubError, readContent, readEntry, readImage, saveDraft, storeImage } from "./github.ts";
+import { GitHubError, publishDraft, readContent, readEntry, readImage, saveDraft, storeImage } from "./github.ts";
 import type { Draft, Folder } from "./github.ts";
 import { MAX_IMAGE_BYTES, contentType, imageType, isImagePath, isNewImagePath, toBase64 } from "./images.ts";
 import type { Env } from "./env.ts";
@@ -62,6 +62,9 @@ class RequestError extends Error {
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+/** Git's ids for commits and files */
+const isId = (value: unknown) => typeof value === "string" && /^[0-9a-f]{40}$/.test(value);
+
 function checkEntry(folder: unknown, name: unknown): { folder: Folder; name: string } {
   if (typeof folder !== "string" || !Object.hasOwn(FOLDERS, folder)) throw new RequestError(400, "Unknown folder");
   if (typeof name !== "string" || name.length > 100 || !SLUG.test(name)) throw new RequestError(400, "The slug isn't valid");
@@ -92,10 +95,8 @@ async function readBody(request: Request, limit: number, tooLarge: string) {
 }
 
 function checkDraft(input: any): Draft {
-  if (typeof input !== "object" || input === null) throw new RequestError(400, "The request isn't valid");
   const { folder, name } = checkEntry(input.folder, input.name);
-  const isId = (value: unknown) => value === null || (typeof value === "string" && /^[0-9a-f]{40}$/.test(value));
-  if (!isId(input.head) || !isId(input.baseOid)) throw new RequestError(400, "The version isn't valid");
+  if (![input.head, input.baseOid].every((id) => id === null || isId(id))) throw new RequestError(400, "The version isn't valid");
 
   const { text, images = [] } = input;
   if (typeof text !== "string" || text.includes("\0") || !text.isWellFormed()) throw new RequestError(400, "The text isn't valid");
@@ -108,7 +109,7 @@ function checkDraft(input: any): Draft {
 
   if (!Array.isArray(images) || images.length > MAX_IMAGES) throw new RequestError(400, `Save at most ${MAX_IMAGES} new images at a time`);
   for (const image of images) {
-    if (!isNewImagePath(image?.path, folder, name) || typeof image.sha !== "string" || !/^[0-9a-f]{40}$/.test(image.sha)) {
+    if (!isNewImagePath(image?.path, folder, name) || !isId(image.sha)) {
       throw new RequestError(400, "An image name isn't valid");
     }
   }
@@ -123,7 +124,7 @@ function checkDraft(input: any): Draft {
   };
 }
 
-async function postDraft(request: Request, env: Env) {
+async function readJson(request: Request): Promise<any> {
   const bytes = await readBody(request, MAX_TEXT_BYTES, "The text is too long");
   let input: unknown;
   try {
@@ -131,8 +132,22 @@ async function postDraft(request: Request, env: Env) {
   } catch {
     throw new RequestError(400, "The request isn't valid");
   }
-  const result = await saveDraft(env, checkDraft(input));
+  if (typeof input !== "object" || input === null) throw new RequestError(400, "The request isn't valid");
+  return input;
+}
+
+async function postDraft(request: Request, env: Env) {
+  const result = await saveDraft(env, checkDraft(await readJson(request)));
   if (result.outcome === "image-exists") return json({ error: `There already is an image called ${result.path}` }, 409);
+  return json(result, result.outcome === "conflict" ? 409 : 200);
+}
+
+async function postPublish(request: Request, env: Env) {
+  const input = await readJson(request);
+  const { folder, name } = checkEntry(input.folder, input.name);
+  if (!isId(input.head)) throw new RequestError(400, "The version isn't valid");
+  const result = await publishDraft(env, folder, name, input.head);
+  if (result.outcome === "invalid") return json({ error: `Fix this first: ${result.errors.join("; ")}` }, 422);
   return json(result, result.outcome === "conflict" ? 409 : 200);
 }
 
@@ -158,6 +173,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const action = `${request.method} ${url.pathname}`;
   if (action === "POST /api/draft") return write(request, env, access.email, postDraft);
+  if (action === "POST /api/publish") return write(request, env, access.email, postPublish);
   if (action === "POST /api/image") return write(request, env, access.email, postImage);
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
 
