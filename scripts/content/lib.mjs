@@ -217,7 +217,7 @@ function applySiteStyle(html) {
         "class",
         cell.name === "th"
           ? `px-6 py-3 ${alignClass} text-xs font-medium uppercase tracking-wider border-b`
-          : `px-6 py-4 whitespace-nowrap text-sm ${alignClass} border-b`,
+          : `px-6 py-4 text-sm ${alignClass} border-b`,
       );
       setStyle($cell, "color", "var(--dr-text-muted)");
       setStyle($cell, "border-color", "var(--dr-border)");
