@@ -70,3 +70,9 @@ A slug can only be used once across both folders. Entries are listed newest firs
 | `npm run content:test` | Tests the pipeline |
 
 Don't edit `src/data/generated/articles.ts`: it is replaced on every build and isn't committed.
+
+## Where the rules live
+
+- `scripts/content/core.mjs`: parsing, validation and rendering. It has no file access, so the build, CI and the dashboard can all use it.
+- `scripts/content/lib.mjs`: loads the files from disk.
+- `scripts/content/edit.mjs`: creates entries, and changes only the edited lines of existing ones.

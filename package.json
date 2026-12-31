@@ -10,7 +10,7 @@
     "build:db:export": "npm run build:db && node scripts/format-export.js",
     "content:generate": "node scripts/content/generate.mjs",
     "content:check": "node scripts/content/generate.mjs --check",
-    "content:test": "node --test scripts/content/content.test.mjs",
+    "content:test": "node --test scripts/content/content.test.mjs scripts/content/edit.test.mjs",
     "test:dates": "node --test scripts/reading-dates.test.mjs",
     "content:migrate": "node scripts/content/migrate.mjs",
     "start": "next start",
