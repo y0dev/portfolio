@@ -99,10 +99,40 @@ You can also open the dashboard at the NAS's own address. **That connection isn'
 ## Keeping it running
 
 - **Update:** `git pull`, then `docker compose up -d --build`. This also gets security fixes for the dashboard. Add `--pull always` to `docker compose build` now and then to update Node too.
+- **Update without rebuilding:** the container can run the dashboard from a folder instead. See below.
 - **Change the password:** repeat the `set-password` command, replace the line in `settings.env`, and run `docker compose up -d`. This also signs out every browser, for example after losing a laptop.
 - **Signed out:** you stay signed in for 7 days, also when you rebuild or restart the container. If this happens while you're writing, sign in again in another tab and then save.
 - **Stop it:** `docker compose down`.
 - **If the NAS or the key may be compromised,** delete the key in the GitHub App's settings and create a new one. Someone with the key could change unprotected branches, and merge a pull request into `master` once its checks pass.
+
+## Update without rebuilding
+
+Your computer builds the dashboard and copies it to a folder on the NAS. The container runs from that folder and restarts itself within a few seconds when there is a new version. You stay signed in, and requests that are running are finished first.
+
+Set it up once:
+
+1. On your computer, with Node installed, run `npm ci` in the folder `dashboard`. Then fill a new folder on the NAS, next to `compose.yaml`:
+
+   ```bash
+   npm run nas:update -- M:/path/to/portfolio/dashboard/nas/app
+   ```
+
+2. In `compose.yaml`, add this under `volumes:`
+
+   ```yaml
+      - type: bind
+        source: ./app
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
+   ```
+
+3. Run `docker compose up -d`. The log names the version.
+
+From then on, an update is `git pull` and the `npm run nas:update` command on your computer. Run `npm ci` again when the packages changed. Reload the page in your browser afterwards, because an open page keeps the old version.
+
+To go back to an earlier version, check out that commit and run the same command. You only still need to rebuild, now and then, to update Node itself. Anyone who can write to the folder can change what the dashboard does, so share it as carefully as the key.
 
 ## When something doesn't work
 
