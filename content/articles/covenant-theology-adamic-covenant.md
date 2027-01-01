@@ -12,3 +12,7 @@ image:
 
 
 ## Introduction
+
+What is the reason for this? Why covenant theology?
+
+Many Christians in America have viewed scripture through the lens of dispensations. What this is dispensations are
