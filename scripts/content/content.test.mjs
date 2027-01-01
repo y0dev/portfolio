@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { formatYouTube, parseYouTube } from "./core.mjs";
 import { loadContent, parseDate, renderSections } from "./lib.mjs";
 
 const temp = [];
@@ -65,6 +66,8 @@ const INVALID = [
   ["wrong type for folder", markdown({ type: "article" }), /does not match the folder/],
   ["slug differs from filename", markdown({ slug: "other" }), /does not match the filename "sample.md"/],
   ["unknown style", markdown({ style: "fancy" }), /"style" can only be/],
+  ["a video block without a YouTube link", markdown({}, "Text\n\n:::youtube\nhttps://example.com/watch?v=6S4LCPI9wk4\n:::"), /video block .* can't be read/],
+  ["a video block that isn't closed", markdown({}, ":::youtube\nhttps://youtu.be/6S4LCPI9wk4\n\nText"), /video block .* can't be read/],
   ["empty body", markdown({}, ""), /no content below/],
 ];
 for (const [name, text, expected] of INVALID) {
@@ -115,6 +118,34 @@ test("sections split on headings but not inside code", () => {
 test("plain style leaves the HTML unstyled", () => {
   assert.equal(renderSections("Text", { plain: true })[0].htmlContent, "<p>Text</p>\n");
   assert.match(renderSections("Text")[0].htmlContent, /class=/);
+});
+
+test("reads every kind of YouTube link and nothing else", () => {
+  const id = "6S4LCPI9wk4";
+  for (const link of [
+    `https://www.youtube.com/watch?v=${id}&list=PL1`, `https://youtu.be/${id}?si=x`, `youtube.com/watch?v=${id}`,
+    `https://m.youtube.com/watch?v=${id}`, `https://www.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`,
+    `https://www.youtube-nocookie.com/embed/${id}`,
+  ]) assert.deepEqual(parseYouTube(link), { id, start: 0 }, link);
+  for (const [time, start] of [["90", 90], ["90s", 90], ["1m30s", 90], ["1h2m3s", 3723], ["x", 0]])
+    assert.equal(parseYouTube(`https://youtu.be/${id}?t=${time}`).start, start, time);
+  for (const link of [
+    "", id, "https://www.youtube.com/@channel", `https://youtube.com.example.com/watch?v=${id}`, `javascript:alert("${id}")`,
+    `https://youtu.be/${id}x`, 'https://youtu.be/"onload="a',
+  ]) assert.equal(parseYouTube(link), null, link);
+});
+
+test("videos show as a player or as a thumbnail that links to YouTube", () => {
+  const video = { id: "6S4LCPI9wk4", start: 90 };
+  const render = (options) => renderSections(`Before\n\n${formatYouTube(video, options)}\n\nAfter`)[0].htmlContent;
+  const player = render({ title: 'A "title"\n<b>' });
+  assert.match(player, /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/6S4LCPI9wk4\?start=90" title="A &quot;title&quot; /);
+  assert.match(player, /article-video-caption">A "title" &lt;b&gt;</);
+  const thumbnail = render({ thumbnail: true });
+  assert.doesNotMatch(thumbnail, /iframe|caption/);
+  assert.match(thumbnail, /<a href="https:\/\/youtu\.be\/6S4LCPI9wk4\?t=90"[^>]*><img src="https:\/\/i\.ytimg\.com\/vi\/6S4LCPI9wk4\//);
+  for (const html of [player, thumbnail]) assert.match(html, /Before[\s\S]*6S4LCPI9wk4[\s\S]*After/);
+  assert.deepEqual(problems({ "notes/sample.md": markdown({}, `${formatYouTube(video)}\n\n\`\`\`\n:::youtube\n\`\`\``) }), []);
 });
 
 test("carousels and label lines match the editor", () => {

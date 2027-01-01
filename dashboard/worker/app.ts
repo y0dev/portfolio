@@ -13,7 +13,7 @@ const pageCsp = (env: Env) =>
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    `img-src 'self' data: blob: ${URL.canParse(env.SITE_URL) ? new URL(env.SITE_URL).origin : ""}`.trim(),
+    `img-src 'self' data: blob: https://i.ytimg.com ${URL.canParse(env.SITE_URL) ? new URL(env.SITE_URL).origin : ""}`.trim(),
     "connect-src 'self'",
     "frame-src 'self'",
     "base-uri 'none'",

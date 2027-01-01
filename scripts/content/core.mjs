@@ -56,6 +56,48 @@ function renderCarousel(images) {
   return `<div class="article-carousel" data-total="${images.length}"><div class="article-carousel-container">${items}</div><div class="article-carousel-controls"><button class="article-carousel-prev" aria-label="Previous image">‹</button><span class="article-carousel-counter"><span class="article-carousel-current">1</span> / <span class="article-carousel-total">${images.length}</span></span><button class="article-carousel-next" aria-label="Next image">›</button></div></div>\n`;
 }
 
+/** The video a YouTube link points to, and the second it starts at; null if it isn't such a link. */
+export function parseYouTube(link) {
+  const text = link.trim();
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  let id;
+  if (host === "youtu.be") id = url.pathname.split("/")[1];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = url.pathname === "/watch" ? url.searchParams.get("v") : /^\/(?:embed|shorts|live)\/([^/]+)/.exec(url.pathname)?.[1];
+  }
+  if (!/^[\w-]{11}$/.test(id ?? "")) return null;
+  // "90", "90s" or "1h2m3s"
+  const time = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(url.searchParams.get("t") ?? url.searchParams.get("start") ?? "");
+  const [hours, minutes, seconds] = (time ?? []).slice(1).map((part) => Number(part ?? 0));
+  return { id, start: time ? hours * 3600 + minutes * 60 + seconds : 0 };
+}
+
+/** Always exists, unlike the larger ones. Has black bars above and below, which the site crops. */
+export const youtubeThumbnail = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+const youtubeLink = ({ id, start }) => `https://youtu.be/${id}${start ? `?t=${start}` : ""}`;
+
+/** The Markdown for a video: a player, or only its thumbnail with a link to YouTube. */
+export function formatYouTube(video, { thumbnail = false, title = "" } = {}) {
+  const caption = title.replace(/\s+/g, " ").trim();
+  return `:::youtube${thumbnail ? " thumbnail" : ""}\n${youtubeLink(video)}\n${caption && `*${caption}*\n`}:::`;
+}
+
+function renderYouTube({ video, thumbnail, title }) {
+  const name = escapeHtml(title || "YouTube video");
+  const caption = (type) => (title ? `<div class="article-${type}-caption">${escapeHtml(title)}</div>` : "");
+  if (thumbnail) {
+    return `<div class="article-image-wrapper article-youtube-thumbnail"><a href="${youtubeLink(video)}" target="_blank" rel="noopener noreferrer"><img src="${youtubeThumbnail(video.id)}" alt="" loading="lazy"><span class="article-youtube-play"></span><span class="sr-only">Watch on YouTube: ${name}</span></a>${caption("image")}</div>\n`;
+  }
+  return `<div class="article-youtube-embed"><iframe src="https://www.youtube-nocookie.com/embed/${video.id}${video.start ? `?start=${video.start}` : ""}" title="${name}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${caption("video")}\n`;
+}
+
 const marked = new Marked({
   gfm: true,
   breaks: false,
@@ -77,6 +119,21 @@ const marked = new Marked({
         if (images.length) return { type: "carousel", raw: match[0], images };
       },
       renderer: (token) => renderCarousel(token.images),
+    },
+    {
+      // Without a usable link it stays text, which validateEntry reports
+      name: "youtube",
+      level: "block",
+      start: (src) => src.match(/^:::youtube/m)?.index,
+      tokenizer(src) {
+        const match = /^:::youtube(?:[ \t]+(thumbnail))?[ \t]*\n([\s\S]*?)\n:::[ \t]*(?:\n|$)/.exec(src);
+        if (!match) return;
+        const [link = "", title = "", ...rest] = match[2].split("\n").map((line) => line.trim()).filter(Boolean);
+        const video = parseYouTube(link);
+        if (!video || rest.length) return;
+        return { type: "youtube", raw: match[0], video, thumbnail: !!match[1], title: title.replace(/^([*_])(.+)\1$/, "$2") };
+      },
+      renderer: renderYouTube,
     },
   ],
 });
@@ -310,6 +367,19 @@ function validateFrontmatter(data, { folder, filename, assetExists }) {
   return errors;
 }
 
+function validateBody(body) {
+  const errors = [];
+  if (!body.trim()) errors.push("the file has no content below the frontmatter");
+  if (body.includes(":::youtube")) {
+    marked.walkTokens(marked.lexer(body), (token) => {
+      if (token.type === "paragraph" && /^:::youtube/m.test(token.raw)) {
+        errors.push(`the video block "${token.raw.trim().split("\n").slice(0, 2).join(" ")}" can't be read: it needs a link to a YouTube video, optionally a title on the next line, and then a line with :::`);
+      }
+    });
+  }
+  return errors;
+}
+
 /** Splits a file into its fields and Markdown body. */
 export function parseFile(text) {
   const source = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
@@ -341,7 +411,7 @@ export function validateEntry(source, { folder, filename, assetExists, slugOwner
   errors.push(...validateFrontmatter(data, { folder, filename, assetExists }));
   const owner = typeof data.slug === "string" ? slugOwner(data.slug) : undefined;
   if (owner) errors.push(`duplicate slug "${data.slug}": already used by ${owner}`);
-  if (!body.trim()) errors.push("the file has no content below the frontmatter");
+  errors.push(...validateBody(body));
   return { data, body, errors };
 }
 

@@ -638,6 +638,54 @@ pre::-webkit-scrollbar-thumb:hover { background: var(--dr-text-faint); }
   border-radius: 0.75rem;
 }
 
+.prose .article-youtube-embed:has(+ .article-video-caption) {
+  margin-bottom: 0.5rem;
+}
+
+.prose .article-youtube-thumbnail a {
+  position: relative;
+  display: block;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+/* The external link mark would end up below the picture */
+.prose .article-youtube-thumbnail a::after {
+  content: none !important;
+}
+
+.prose .article-youtube-thumbnail img {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 0;
+}
+
+.prose .article-youtube-play {
+  position: absolute;
+  inset: 0;
+  width: 4rem;
+  height: 2.75rem;
+  margin: auto;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.75);
+  transition: background 0.2s ease;
+}
+
+.prose .article-youtube-play::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 1.1rem;
+  height: 1.25rem;
+  margin: auto;
+  background: white;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.prose .article-youtube-thumbnail a:hover .article-youtube-play {
+  background: #c00;
+}
+
 .prose .article-video-caption {
   margin-top: 0.5rem;
   margin-bottom: 1.5rem;

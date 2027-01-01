@@ -8,6 +8,7 @@ import type { PickedImage } from "./ImagePicker";
 import PreviewFrame from "./PreviewFrame";
 import Publishing from "./Publishing";
 import Removal from "./Removal";
+import VideoPicker from "./VideoPicker";
 import { discardDraft, getDraftImages, getEntry, moveEntry, publishDraft, removeEntry, renameEntry, saveDraft } from "./api";
 import { checkEntry, renderEntry, slugProblem, suggestSlug } from "./entries";
 import type { Build, Content, EntryState, Folder, NewImage } from "./types";
@@ -137,7 +138,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const [moving, setMoving] = useState(false);
   /** The new address while it is being chosen */
   const [address, setAddress] = useState<string | null>(null);
-  const [picker, setPicker] = useState<"cover" | "body" | null>(null);
+  const [picker, setPicker] = useState<"cover" | "body" | "video" | null>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
 
   const { text, problem } = useMemo(() => {
@@ -311,11 +312,17 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     setPicker(null);
     if (!fields) return;
     if (picker === "cover") return set({ image: { name: path, alt } });
-    const input = bodyInput.current;
-    const at = input?.selectionEnd ?? fields.body.length;
     const plain = (value: string) => value.replace(/[[\]\n]/g, " ");
     const link = `/assets/${path.split("/").map(encodeURIComponent).join("/")}`;
     const markdown = `![${plain(alt)}](${link})${caption ? `\n\n*${plain(caption).replace(/\*/g, "\\*")}*` : ""}`;
+    insert(markdown);
+  }
+
+  /** Puts a block where the cursor is in the text. */
+  function insert(markdown: string) {
+    setPicker(null);
+    if (!fields) return;
+    const at = bodyInput.current?.selectionEnd ?? fields.body.length;
     const before = fields.body.slice(0, at).trimEnd();
     const after = fields.body.slice(at).trimStart();
     set({ body: `${before}${before && "\n\n"}${markdown}\n${after && "\n"}${after}` });
@@ -425,7 +432,10 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
               <div className="flex min-h-[24rem] flex-1 flex-col">
                 <div className="mb-1 flex items-end justify-between gap-2">
                   <label htmlFor="body" className="text-sm font-medium">Text, in Markdown</label>
-                  <button className={BUTTON} onClick={() => setPicker("body")}>Insert image</button>
+                  <span className="flex gap-2">
+                    <button className={BUTTON} onClick={() => setPicker("video")}>Insert video</button>
+                    <button className={BUTTON} onClick={() => setPicker("body")}>Insert image</button>
+                  </span>
                 </div>
                 <textarea id="body" ref={bodyInput} spellCheck className={`${INPUT} flex-1 resize-none font-mono leading-relaxed`} value={fields.body} onChange={(e) => set({ body: e.target.value })} />
               </div>
@@ -497,7 +507,8 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
         </ConfirmDialog>
       )}
 
-      {picker && (
+      {picker === "video" && <VideoPicker onPick={insert} onClose={() => setPicker(null)} />}
+      {picker && picker !== "video" && (
         <ImagePicker
           purpose={picker} folder={folder} name={name} assets={assets} texts={texts} siteUrl={content.siteUrl} local={local}
           onUpload={(image) => setNewImages((current) => [...current, image])}
