@@ -174,6 +174,16 @@ function handle(repo, reviews, method, pathname, params, body) {
         })) },
       } } }];
     }
+    if (query.includes("query Drafts(")) {
+      const drafts = Object.entries(variables).filter(([name]) => /^d\d+$/.test(name));
+      return [200, { data: { repository: {
+        base: target(variables.base, () => ({})),
+        ...Object.fromEntries(drafts.map(([name, expression]) => {
+          const at = expression.indexOf(":");
+          return [name, repo.blob(expression.slice(0, at), expression.slice(at + 1)) ?? null];
+        })),
+      } } }];
+    }
     // Like GitHub: a missing file is null, and an error as well
     const errors = [];
     const read = (side) => (oid) => {

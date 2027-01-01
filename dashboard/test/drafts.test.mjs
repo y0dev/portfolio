@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { createEntry, editEntry } from "../../scripts/content/edit.mjs";
+import { readEntries } from "../src/entries.ts";
 import { setup } from "./helpers.mjs";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -59,6 +60,22 @@ test("saves an edit to its own branch and leaves master alone", async () => {
   assert.equal(repo.git("rev-list", "--count", `master..${NOTE_REF}`), "2");
   const { drafts } = await (await call("/api/content", { token })).json();
   assert.deepEqual(drafts, ["notes/docker_net_app_notes"]);
+});
+
+test("lists drafts with their own title, date and tags", async () => {
+  const { base } = await open(NOTE.folder, NOTE.name);
+  await save({ ...NOTE, text: editEntry(base.file.text, { title: "Changed title", tags: ["Changed"] }), baseOid: base.file.oid });
+  await save({ folder: "notes", name: "brand-new", text: newNote("brand-new", { title: "Covenants: part 1", tags: ["Theology"] }) });
+  // A branch without the file it is named after
+  repo.git("update-ref", "refs/heads/content/notes/no-file", NOTE_REF);
+
+  const content = await (await call("/api/content", { token })).json();
+  assert.deepEqual(content.draftFiles.map((file) => file.name).sort(), ["brand-new", "docker_net_app_notes"]);
+  const row = (name) => readEntries(content).find((entry) => entry.name === name);
+  assert.deepEqual([row("brand-new").title, row("brand-new").tags, row("brand-new").published], ["Covenants: part 1", ["Theology"], false]);
+  assert.deepEqual([row(NOTE.name).title, row(NOTE.name).tags, row(NOTE.name).published], ["Changed title", ["Changed"], true]);
+  assert.equal(row("no-file").title, "no-file");
+  assert.equal(readEntries(content)[0].published, false);
 });
 
 test("opens an entry that isn't on GitHub yet", async () => {
