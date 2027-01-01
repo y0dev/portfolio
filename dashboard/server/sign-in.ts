@@ -100,7 +100,7 @@ export function createSignIn(passwordHash: string, now = Date.now) {
       }
       if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
       if (request.headers.get("Sec-Fetch-Site") !== "same-origin") {
-        return loginPage(403, "Open the dashboard at http://localhost and try again.");
+        return loginPage(403, "Open this page directly in your browser and try again.");
       }
       if (pathname === "/logout") {
         const id = sessionOf(request);

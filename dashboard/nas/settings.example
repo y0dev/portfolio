@@ -4,3 +4,5 @@
 DASHBOARD_PASSWORD_HASH=
 GITHUB_APP_ID=
 GITHUB_INSTALLATION_ID=
+# Only to open it without an SSH tunnel, see README.md
+# DASHBOARD_HOSTS=localhost,127.0.0.1,192.168.1.10
