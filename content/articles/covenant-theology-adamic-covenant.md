@@ -16,3 +16,5 @@ image:
 What is the reason for this? Why covenant theology?
 
 Many Christians in America have viewed scripture through the lens of dispensations. This view made popular by C.I. Scofield and basically holds to God and human history through [Seven Dispensations](https://www.olivetree.com/blog/the-seven-dispensations/). I want do document the other view which I now hold to which is Covenant Theology. The difference is instead of viewing history of God and man in dispensations we view history in covenants. Covenants which are explicit given in scripture and implicit.
+
+## Adamic Covenant
