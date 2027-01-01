@@ -153,14 +153,19 @@ function handle(repo, reviews, method, pathname, params, body) {
       return oid ? { target: { oid, ...read(oid) } } : null;
     };
     if (query.includes("query List(")) {
-      const branches = git("for-each-ref", "--format=%(refname)", "refs/heads/content/").split("\n").filter(Boolean);
+      const [, prefix, search = ""] = /refs\(refPrefix: "([^"]+)"(?:, query: "([^"]+)")?/.exec(query);
+      const branches = git("for-each-ref", "--format=%(refname)", prefix).split("\n").filter((ref) => ref && ref.slice(prefix.length).includes(search));
+      // Like GitHub, which can't compare branches listed under a longer prefix
+      if (branches.length && prefix !== "refs/heads/" && query.includes("compare(")) {
+        return [200, { errors: [{ message: "Something went wrong while executing your query." }] }];
+      }
       return [200, { data: { repository: {
         base: target(variables.base, (oid) => ({
           articles: { object: { entries: repo.folder(oid, "content/articles") } },
           notes: { object: { entries: repo.folder(oid, "content/notes") } },
         })),
         drafts: { nodes: branches.map((ref) => ({
-          name: ref.replace("refs/heads/content/", ""),
+          name: ref.slice(prefix.length),
           target: { oid: git("rev-parse", ref) },
           pulls: { nodes: reviews.pulls
             .filter((pull) => `refs/heads/${pull.head.ref}` === ref && pull.head.repo.full_name === "y0dev/portfolio" && (pull.state === "open" || pull.merged_at))
