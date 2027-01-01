@@ -159,6 +159,27 @@ const LIST_QUERY = `
     object { ... on Tree { entries { name type object { ... on Blob { oid isTruncated text } } } } }
   }`;
 
+/** The files of these drafts, all in one request. One that can't be read is left out. */
+async function readDrafts(env: Env, token: string, drafts: { id: string; oid: string }[]): Promise<ContentFile[]> {
+  if (!drafts.length) return [];
+  const found = await query(
+    env,
+    token,
+    `query Drafts($owner: String!, $repo: String!, $base: String!, ${drafts.map((_, i) => `$d${i}: String!`).join(", ")}) {
+      repository(owner: $owner, name: $repo) {
+        base: ref(qualifiedName: $base) { target { oid } }
+        ${drafts.map((_, i) => `d${i}: object(expression: $d${i}) { ... on Blob { isTruncated text } }`).join("\n")}
+      }
+    }`,
+    Object.fromEntries(drafts.map(({ id, oid }, i) => [`d${i}`, `${oid}:content/${id}.md`])),
+  );
+  return drafts.flatMap(({ id }, i) => {
+    const blob = found[`d${i}`];
+    const [folder, name] = id.split("/") as [Folder, string];
+    return typeof blob?.text === "string" && !blob.isTruncated ? [{ folder, name, text: blob.text }] : [];
+  });
+}
+
 async function listFiles(env: Env, token: string, commit: string): Promise<string[]> {
   const { tree, truncated } = await api(env, `${repoPath(env)}/git/trees/${commit}?recursive=1`, token);
   if (truncated) throw new Error("GitHub didn't return the full list of files");
@@ -189,10 +210,16 @@ export async function readContent(env: Env) {
       !pulls.nodes.some((pull: any) => pull.state === "MERGED" && pull.headRefOid === target.oid),
   );
   const entryName = (ref: any): string => ref.name.slice(DRAFTS.length);
+  const [paths, draftFiles] = await Promise.all([
+    listFiles(env, token, commit.oid),
+    readDrafts(env, token, branches.map((ref: any) => ({ id: entryName(ref), oid: ref.target.oid }))),
+  ]);
   return {
     commit: commit.oid as string,
     files,
-    assets: assetsIn(await listFiles(env, token, commit.oid)),
+    assets: assetsIn(paths),
+    /** The same entries as `drafts`, as they are in the draft */
+    draftFiles,
     drafts: branches.map(entryName),
     /** Drafts with an open pull request */
     inReview: branches.filter((ref: any) => ref.pulls.nodes.some((pull: any) => pull.state === "OPEN")).map(entryName),

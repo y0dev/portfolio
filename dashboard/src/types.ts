@@ -19,6 +19,8 @@ export interface Content {
   assets: string[];
   /** For example "notes/my-note" */
   drafts: string[];
+  /** What those drafts say now */
+  draftFiles: ContentFile[];
   /** The drafts with an open pull request */
   inReview: string[];
 }
