@@ -23,6 +23,8 @@ export interface Content {
   draftFiles: ContentFile[];
   /** Published entries that are waiting to be deleted. They have no draft. */
   removals: string[];
+  /** Drafts that change the type of an entry published in the other folder */
+  moves: string[];
   /** The drafts with an open pull request */
   inReview: string[];
 }
@@ -35,6 +37,7 @@ export interface EntryState {
     file: { oid: string; text: string };
     baseOid: string | null;
     images: { path: string }[];
+    moved: { from: string; now: string | null } | null;
   } | null;
   removal: { head: string } | null;
   review: { number: number; url: string; state: "open" | "merged" } | null;
@@ -60,6 +63,8 @@ export interface Entry {
   problems: number;
   draft: boolean;
   removal: boolean;
+  /** Still published with the other type */
+  moved: boolean;
   inReview: boolean;
   published: boolean;
 }

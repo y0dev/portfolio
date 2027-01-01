@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { editEntry, openEntry } from "../../scripts/content/edit.mjs";
+import { changeType, editEntry, openEntry } from "../../scripts/content/edit.mjs";
+import ConfirmDialog from "./ConfirmDialog";
 import Conflict from "./Conflict";
-import DeleteDialog from "./DeleteDialog";
 import ImagePicker from "./ImagePicker";
 import type { PickedImage } from "./ImagePicker";
 import PreviewFrame from "./PreviewFrame";
 import Publishing from "./Publishing";
 import Removal from "./Removal";
-import { discardDraft, getDraftImages, getEntry, publishDraft, removeEntry, saveDraft } from "./api";
+import { discardDraft, getDraftImages, getEntry, moveEntry, publishDraft, removeEntry, saveDraft } from "./api";
 import { checkEntry, renderEntry } from "./entries";
 import type { Build, Content, EntryState, Folder, NewImage } from "./types";
 import { BUTTON, INPUT, LINK, PRIMARY } from "./ui";
@@ -62,6 +62,8 @@ interface EntryProps {
   onSaved: () => void;
   /** Something was deleted. `left` says whether the entry still exists in some form. */
   onDeleted: (left: boolean) => void;
+  /** It is in the other folder now. `source` is its text if it was never saved. */
+  onMoved: (source?: string) => void;
 }
 
 /** Loads the latest version from GitHub before editing starts. */
@@ -105,7 +107,7 @@ interface EditorProps extends EntryProps {
   draftImages: Record<string, string>;
 }
 
-function Editor({ folder, name, content, source: opened, initial, draftImages, onDirty, onSaved, onDeleted }: EditorProps) {
+function Editor({ folder, name, content, source: opened, initial, draftImages, onDirty, onSaved, onDeleted, onMoved }: EditorProps) {
   // `source` is the file the form's changes are applied to. Without fields, it is edited directly.
   const [source, setSource] = useState(opened);
   const [fields, setFields] = useState(() => readFields(opened));
@@ -123,6 +125,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const [pane, setPane] = useState<"write" | "preview">("write");
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const [deleting, setDeleting] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [picker, setPicker] = useState<"cover" | "body" | null>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
 
@@ -165,6 +168,10 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     setFields((current) => current && { ...current, ...change });
     setStatus({ kind: "idle" });
   };
+
+  const otherKind = folder === "notes" ? "article" : "note";
+  // Moving works on what is saved, so nothing typed can get lost on the way
+  const canMove = onGitHub === undefined ? newImages.length === 0 && !problem : !dirty;
 
   function load(next: string) {
     setSource(next);
@@ -236,6 +243,26 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     onDeleted(result.outcome === "open" || state.base.file !== null);
   }
 
+  async function move() {
+    const result = await moveEntry(folder, name, state.draft?.head ?? null, publishedOid);
+    if (result.outcome === "conflict") {
+      setMoving(false);
+      setState(result.state);
+      setConflict(result.reason);
+      return;
+    }
+    onMoved();
+  }
+
+  function startMove() {
+    if (onGitHub !== undefined) return setMoving(true);
+    try {
+      onMoved(changeType(text, otherKind));
+    } catch (error) {
+      setStatus({ kind: "error", message: `The type can't be changed: ${(error as Error).message}` });
+    }
+  }
+
   function resolve(keepMine: boolean) {
     if (!keepMine) {
       load(conflict === "draft" ? (state.draft?.file.text ?? text) : (state.base.file?.text ?? text));
@@ -271,7 +298,8 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const busy = status.kind === "saving" || status.kind === "publishing";
   const path = `content/${folder}/${name}.md`;
   const kind = folder === "notes" ? "note" : "article";
-  const deleteLabel = state.draft ? (state.base.file ? "Discard draft" : "Delete draft") : state.base.file ? `Delete ${kind}` : "";
+  const moved = !!state.draft?.moved;
+  const deleteLabel = state.draft ? (state.base.file || moved ? "Discard draft" : "Delete draft") : state.base.file ? `Delete ${kind}` : "";
   if (conflict) {
     const theirs = conflict === "draft" ? state.draft?.file.text : state.base.file?.text;
     return <Conflict reason={conflict} theirs={theirs ?? null} mine={text} onKeepMine={() => resolve(true)} onUseTheirs={() => resolve(false)} />;
@@ -327,6 +355,12 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
             <>
               <Field label="Title"><input className={INPUT} value={fields.title} onChange={(e) => set({ title: e.target.value })} /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Type" hint={canMove ? undefined : "save the draft to change it"}>
+                  <select className={`${INPUT} bg-dr-cream disabled:opacity-60`} value={kind} disabled={!canMove || busy} onChange={startMove}>
+                    <option value="article">Article</option>
+                    <option value="note">Note</option>
+                  </select>
+                </Field>
                 <Field label="Date" hint="2026-12-31 or December 31, 2026">
                   <input className={INPUT} value={fields.date} onChange={(e) => set({ date: e.target.value })} />
                 </Field>
@@ -373,9 +407,12 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       </div>
 
       {deleting && (
-        <DeleteDialog title={`${deleteLabel}?`} confirm={deleteLabel} onConfirm={remove} onClose={() => setDeleting(false)}>
+        <ConfirmDialog danger title={`${deleteLabel}?`} confirm={deleteLabel} onConfirm={remove} onClose={() => setDeleting(false)}>
           <p className="font-semibold">{(fields ? fields.title : "") || name}</p>
-          {state.draft && !state.base.file && (
+          {moved && (
+            <p><strong>This can't be undone.</strong> The change of type and every other change since the published version are lost. The published {otherKind} stays online.</p>
+          )}
+          {state.draft && !state.base.file && !moved && (
             <p><strong>This can't be undone.</strong> This {kind} was never published, so the draft is the only copy.{state.draft.images.length > 0 && " The images you uploaded for it are deleted too."}</p>
           )}
           {state.draft && state.base.file && (
@@ -386,7 +423,20 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
           )}
           {state.draft && state.review?.state === "open" && <p>Pull request #{state.review.number} will be closed.</p>}
           {dirty && <p>You also have unsaved changes here, which will be lost.</p>}
-        </DeleteDialog>
+        </ConfirmDialog>
+      )}
+
+      {moving && (
+        <ConfirmDialog title={`Change to ${otherKind}?`} confirm={`Change to ${otherKind}`} onConfirm={move} onClose={() => setMoving(false)}>
+          <p className="font-semibold">{(fields ? fields.title : "") || name}</p>
+          {moved ? (
+            <p>It stays {otherKind === "note" ? "a note" : "an article"} at its current address, <span className="break-all font-mono">/{otherKind}/{name}/</span>. Other changes you saved are kept.</p>
+          ) : (
+            <p>Its address changes from <span className="break-all font-mono">/{kind}/{name}/</span> to <span className="break-all font-mono">/{otherKind}/{name}/</span>.</p>
+          )}
+          {state.base.file && <p>Nothing changes on your site until you open a pull request and merge it. After that, <strong>links to the old address stop working.</strong></p>}
+          {state.draft && state.review?.state === "open" && <p>Pull request #{state.review.number} will be closed. Open a new one afterwards.</p>}
+        </ConfirmDialog>
       )}
 
       {picker && (

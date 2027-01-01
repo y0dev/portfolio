@@ -4,6 +4,9 @@ import type { Content, Entry, Folder } from "./types";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+/** The same name in the other folder. */
+const otherId = (id: string) => (id.startsWith("notes/") ? id.replace("notes/", "articles/") : id.replace("articles/", "notes/"));
+
 /** What a row shows of a file. */
 function summary(data: any, name: string) {
   return {
@@ -18,20 +21,23 @@ function summary(data: any, name: string) {
  * One row per entry, newest first. Entries that only exist as a draft come before them.
  * A draft's title, date and tags are shown instead of the published ones.
  */
-export function readEntries({ files, assets, drafts, draftFiles, removals, inReview }: Content): Entry[] {
+export function readEntries({ files, assets, drafts, draftFiles, removals, moves, inReview }: Content): Entry[] {
   const names = new Set(assets);
   const hasDraft = new Set(drafts);
   const draftData = new Map(draftFiles.map((file) => [`${file.folder}/${file.name}`, parseFile(file.text).data]));
   const published = new Set(files.map((file) => `${file.folder}/${file.name}`));
 
-  const rows = files.map(({ folder, name, text: source }): Entry => {
-    const { data, errors } = checkEntry(source, folder, name, { files, drafts }, (image) => names.has(image));
+  // Shown as the draft only, not under both types
+  const leaving = new Set(moves.map((id) => otherId(id)));
+  const rows = files.filter((file) => !leaving.has(`${file.folder}/${file.name}`)).map(({ folder, name, text: source }): Entry => {
+    const { data, errors } = checkEntry(source, folder, name, { files, drafts, moves }, (image) => names.has(image));
     return {
       folder,
       name,
       ...summary(draftData.get(`${folder}/${name}`) ?? data, name),
       problems: errors.length,
       draft: hasDraft.has(`${folder}/${name}`),
+      moved: false,
       removal: removals.includes(`${folder}/${name}`),
       inReview: inReview.includes(`${folder}/${name}`),
       published: true,
@@ -41,7 +47,7 @@ export function readEntries({ files, assets, drafts, draftFiles, removals, inRev
     .filter((id) => !published.has(id))
     .map((id): Entry => {
       const [folder, name] = id.split("/") as [Folder, string];
-      return { folder, name, ...summary(draftData.get(id), name), time: Infinity, problems: 0, draft: true, removal: false, inReview: inReview.includes(id), published: false };
+      return { folder, name, ...summary(draftData.get(id), name), time: Infinity, problems: 0, draft: true, moved: moves.includes(id), removal: false, inReview: inReview.includes(id), published: false };
     });
   return [...unpublished, ...rows].sort(
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),
@@ -49,7 +55,9 @@ export function readEntries({ files, assets, drafts, draftFiles, removals, inRev
 }
 
 /** The entry in the other folder that already uses this slug, if any. */
-export function slugOwner(slug: string, folder: Folder, { files, drafts }: Pick<Content, "files" | "drafts">) {
+export function slugOwner(slug: string, folder: Folder, { files, drafts, moves }: Pick<Content, "files" | "drafts" | "moves">) {
+  // Its own draft takes the other one away
+  if (moves.includes(`${folder}/${slug}`)) return undefined;
   const other = folder === "notes" ? "articles" : "notes";
   if (files.some((file) => file.folder === other && file.name === slug)) return `content/${other}/${slug}.md`;
   return drafts.includes(`${other}/${slug}`) ? `a draft in ${other}` : undefined;
@@ -60,7 +68,7 @@ export function checkEntry(
   source: string,
   folder: Folder,
   name: string,
-  content: Pick<Content, "files" | "drafts">,
+  content: Pick<Content, "files" | "drafts" | "moves">,
   assetExists: (name: string) => boolean,
 ) {
   return validateEntry(source, { folder, filename: name, assetExists, slugOwner: (slug) => slugOwner(slug, folder, content) });

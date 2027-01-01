@@ -1,5 +1,5 @@
 import { FOLDERS, SLUG, parseFile } from "../../scripts/content/core.mjs";
-import { GitHubError, discardDraft, publishDraft, readContent, readEntry, readImage, removeEntry, saveDraft, storeImage } from "./github.ts";
+import { GitHubError, discardDraft, moveEntry, publishDraft, readContent, readEntry, readImage, removeEntry, saveDraft, storeImage } from "./github.ts";
 import type { Draft, Folder } from "./github.ts";
 import { MAX_IMAGE_BYTES, contentType, imageType, isImagePath, isNewImagePath, toBase64 } from "./images.ts";
 import type { Env } from "./env.ts";
@@ -167,6 +167,15 @@ async function postRemove(request: Request, env: Env) {
   return json(result, result.outcome === "conflict" ? 409 : 200);
 }
 
+async function postMove(request: Request, env: Env) {
+  const input = await readJson(request);
+  const { folder, name } = checkEntry(input.folder, input.name);
+  if (![input.head, input.baseOid].every((id) => id === null || isId(id))) throw new RequestError(400, "The version isn't valid");
+  const result = await moveEntry(env, folder, name, input.head, input.baseOid);
+  if (result.outcome === "blocked") return json({ error: result.error }, 409);
+  return json(result, result.outcome === "conflict" ? 409 : 200);
+}
+
 async function postImage(request: Request, env: Env) {
   const bytes = await readBody(request, MAX_IMAGE_BYTES, "Images can be up to 2 MB");
   const type = imageType(bytes);
@@ -198,6 +207,7 @@ async function route<E extends Env>(request: Request, env: E, authenticate: Auth
   if (action === "POST /api/publish") return write(request, env, access.email, postPublish);
   if (action === "POST /api/discard") return write(request, env, access.email, postDiscard);
   if (action === "POST /api/remove") return write(request, env, access.email, postRemove);
+  if (action === "POST /api/move") return write(request, env, access.email, postMove);
   if (action === "POST /api/image") return write(request, env, access.email, postImage);
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
 

@@ -66,6 +66,15 @@ export const discardDraft = (
   head: string,
 ): Promise<{ outcome: "discarded" } | { outcome: "conflict"; reason: "draft"; state: EntryState }> => postJson("/api/discard", { folder, name, head });
 
+/** Makes it a draft of the other type. */
+export const moveEntry = (
+  folder: Folder,
+  name: string,
+  head: string | null,
+  baseOid: string | null,
+): Promise<{ outcome: "moved" } | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState }> =>
+  postJson("/api/move", { folder, name, head, baseOid });
+
 /** Opens a pull request that deletes the published entry. */
 export const removeEntry = (folder: Folder, name: string, baseOid: string): Promise<PublishResult> =>
   postJson("/api/remove", { folder, name, baseOid });
