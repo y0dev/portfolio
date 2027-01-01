@@ -1,5 +1,6 @@
 import { SignJWT, importPKCS8 } from "jose";
-import { validateEntry } from "../../scripts/content/core.mjs";
+import { FOLDERS, validateEntry } from "../../scripts/content/core.mjs";
+import { changeType } from "../../scripts/content/edit.mjs";
 import type { Env } from "./env.ts";
 import { findReview, readBuild } from "./reviews.ts";
 import type { Build, Review } from "./reviews.ts";
@@ -33,6 +34,11 @@ export interface EntryState {
     /** The published version the draft started from: null if there was none */
     baseOid: string | null;
     images: { path: string; sha: string }[];
+    /**
+     * Set when the draft changes the type of a published entry, so it also deletes the file in the
+     * other folder: that file's version when the draft began, and now
+     */
+    moved: { from: string; now: string | null } | null;
   } | null;
   /** Set when the entry's branch deletes the published file. There is no draft then. */
   removal: { head: string } | null;
@@ -121,6 +127,7 @@ async function getToken(env: Env, purpose: keyof typeof PERMISSIONS) {
 export const repoPath = (env: Env) => `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 export const contentPath = (folder: Folder, name: string) => `content/${folder}/${name}.md`;
+const otherFolder = (folder: Folder): Folder => (folder === "notes" ? "articles" : "notes");
 /** The only branches this app ever writes to. */
 const draftBranch = (folder: Folder, name: string) => `content/${folder}/${name}`;
 const draftRef = (folder: Folder, name: string) => `refs/heads/${draftBranch(folder, name)}`;
@@ -161,29 +168,46 @@ const LIST_QUERY = `
     object { ... on Tree { entries { name type object { ... on Blob { oid isTruncated text } } } } }
   }`;
 
-/** The files of these drafts, all in one request, and the drafts that don't have theirs. */
-async function readDrafts(env: Env, token: string, drafts: { id: string; oid: string }[]) {
+interface ListedDraft {
+  id: string;
+  oid: string;
+  /** The published entry with the same name in the other folder, if there is one */
+  twin?: string;
+}
+
+/**
+ * The files of these drafts, all in one request, the drafts that don't have theirs, and those
+ * that deleted their twin because they changed its type.
+ */
+async function readDrafts(env: Env, token: string, drafts: ListedDraft[]) {
   const draftFiles: ContentFile[] = [];
   const without: string[] = [];
-  if (!drafts.length) return { draftFiles, without };
+  const moves: string[] = [];
+  if (!drafts.length) return { draftFiles, without, moves };
+  // As [name in the query, file on a commit]
+  const wanted = drafts.flatMap(({ id, oid, twin }, i) => [
+    [`d${i}`, `${oid}:content/${id}.md`],
+    ...(twin ? [[`t${i}`, `${oid}:content/${twin}.md`]] : []),
+  ]);
   const found = await query(
     env,
     token,
-    `query Drafts($owner: String!, $repo: String!, $base: String!, ${drafts.map((_, i) => `$d${i}: String!`).join(", ")}) {
+    `query Drafts($owner: String!, $repo: String!, $base: String!, ${wanted.map(([key]) => `$${key}: String!`).join(", ")}) {
       repository(owner: $owner, name: $repo) {
         base: ref(qualifiedName: $base) { target { oid } }
-        ${drafts.map((_, i) => `d${i}: object(expression: $d${i}) { ... on Blob { isTruncated text } }`).join("\n")}
+        ${wanted.map(([key]) => `${key}: object(expression: $${key}) { ... on Blob { isTruncated text } }`).join("\n")}
       }
     }`,
-    Object.fromEntries(drafts.map(({ id, oid }, i) => [`d${i}`, `${oid}:content/${id}.md`])),
+    Object.fromEntries(wanted),
   );
-  drafts.forEach(({ id }, i) => {
+  drafts.forEach(({ id, twin }, i) => {
     const blob = found[`d${i}`];
     const [folder, name] = id.split("/") as [Folder, string];
     if (blob === null) without.push(id);
     else if (typeof blob?.text === "string" && !blob.isTruncated) draftFiles.push({ folder, name, text: blob.text });
+    if (blob && twin && found[`t${i}`] === null) moves.push(id);
   });
-  return { draftFiles, without };
+  return { draftFiles, without, moves };
 }
 
 async function listFiles(env: Env, token: string, commit: string): Promise<string[]> {
@@ -216,12 +240,19 @@ export async function readContent(env: Env) {
       !pulls.nodes.some((pull: any) => pull.state === "MERGED" && pull.headRefOid === target.oid),
   );
   const entryName = (ref: any): string => ref.name.slice(DRAFTS.length);
-  const [paths, { draftFiles, without }] = await Promise.all([
+  const published = new Set(files.map((file) => `${file.folder}/${file.name}`));
+  const listed = branches.map((ref: any): ListedDraft => {
+    const id = entryName(ref);
+    const [folder, name] = id.split("/") as [Folder, string];
+    const twin = `${otherFolder(folder)}/${name}`;
+    return { id, oid: ref.target.oid, ...(published.has(twin) && { twin }) };
+  });
+  const [paths, { draftFiles, without, moves }] = await Promise.all([
     listFiles(env, token, commit.oid),
-    readDrafts(env, token, branches.map((ref: any) => ({ id: entryName(ref), oid: ref.target.oid }))),
+    readDrafts(env, token, listed),
   ]);
   // Published, but not on its branch: that branch deletes it
-  const removals = without.filter((id) => files.some((file) => id === `${file.folder}/${file.name}`));
+  const removals = without.filter((id) => published.has(id));
   return {
     commit: commit.oid as string,
     files,
@@ -231,6 +262,8 @@ export async function readContent(env: Env) {
     drafts: branches.map(entryName).filter((id: string) => !removals.includes(id)),
     /** Entries waiting to be deleted */
     removals,
+    /** Drafts that change the type of an entry published in the other folder */
+    moves,
     /** Drafts with an open pull request */
     inReview: branches.filter((ref: any) => ref.pulls.nodes.some((pull: any) => pull.state === "OPEN")).map(entryName),
   };
@@ -254,6 +287,16 @@ interface Loaded {
   /** The branch was squashed or rebased into the published one, so its commits aren't part of that */
   leftover: boolean;
 }
+
+/** Git's id for a file on a commit, or null if it isn't there. */
+const versionAt = (env: Env, token: string, path: string, commit: string): Promise<string | null> =>
+  api(env, `${repoPath(env)}/contents/${encodePath(path)}?ref=${commit}`, token).then(
+    (file) => file.sha,
+    (error) => {
+      if (error instanceof GitHubError && error.status === 404) return null;
+      throw error;
+    },
+  );
 
 async function loadEntry(env: Env, token: string, folder: Folder, name: string): Promise<Loaded> {
   const path = contentPath(folder, name);
@@ -280,20 +323,19 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string):
   const start: string = compare.merge_base_commit.sha;
   let baseOid = base.file?.oid ?? null;
   if (start !== base.commit) {
-    baseOid = await api(env, `${repoPath(env)}/contents/${encodePath(path)}?ref=${start}`, token).then(
-      (file) => file.sha as string,
-      (error) => {
-        if (error instanceof GitHubError && error.status === 404) return null;
-        throw error;
-      },
-    );
+    baseOid = await versionAt(env, token, path, start);
   }
+  // GitHub reports a moved file as renamed, unless too much of it changed
+  const twin = contentPath(otherFolder(folder), name);
+  const left = compare.files.some((item: any) => (item.status === "removed" ? item.filename : item.previous_filename) === twin);
+  const from = left ? await versionAt(env, token, twin, start) : null;
+  const moved = from ? { from, now: start === base.commit ? from : await versionAt(env, token, twin, base.commit) } : null;
   const file = own ?? base.file;
   if (!file) throw new Error(`${draftRef(folder, name)} has no ${path}`);
   const images = compare.files
     .filter((item: any) => item.status !== "removed" && item.filename.startsWith(ASSETS))
     .map((item: any) => ({ path: item.filename.slice(ASSETS.length), sha: item.sha }));
-  return { state: { base, draft: { head, file, baseOid, images }, removal: null, review }, branchHead: head, leftover: false };
+  return { state: { base, draft: { head, file, baseOid, images, moved }, removal: null, review }, branchHead: head, leftover: false };
 }
 
 export async function readEntry(env: Env, folder: Folder, name: string): Promise<EntryState & { build: Build | null }> {
@@ -413,6 +455,7 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
     parents,
     files: [
       { path: contentPath(folder, name), content: text },
+      ...(catchUp && current.moved?.now ? [{ path: contentPath(otherFolder(folder), name), sha: null }] : []),
       ...[...(catchUp ? current.images : []), ...images].map(({ path, sha }) => ({ path: ASSETS + path, sha })),
     ],
     branchHead,
@@ -426,6 +469,8 @@ export type PublishResult =
   | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState }
   | { outcome: "invalid"; errors: string[] };
 
+const TWIN_CHANGED = "the published version changed on GitHub after you changed the type. Copy your text, discard this draft, and start again from the published version";
+
 /** Opens a pull request for the draft as saved on GitHub. Merging it is up to you, on GitHub. */
 export async function publishDraft(env: Env, folder: Folder, name: string, head: string): Promise<PublishResult> {
   const token = await getToken(env, "publish");
@@ -435,10 +480,13 @@ export async function publishDraft(env: Env, folder: Folder, name: string, head:
   if (review) return { outcome: "open", state };
   if ((base.file?.oid ?? null) !== draft.baseOid) return { outcome: "conflict", reason: "published", state };
 
+  if (draft.moved && draft.moved.now !== draft.moved.from) return { outcome: "invalid", errors: [TWIN_CHANGED] };
+
   // The same check as the site build, on what the published branch will hold after merging
   const files = new Set(await listFiles(env, token, base.commit));
   for (const { path } of draft.images) files.add(ASSETS + path);
-  const other = contentPath(folder === "notes" ? "articles" : "notes", name);
+  const other = contentPath(otherFolder(folder), name);
+  if (draft.moved) files.delete(other);
   const { data, errors } = validateEntry(draft.file.text, {
     folder,
     filename: name,
@@ -449,8 +497,10 @@ export async function publishDraft(env: Env, folder: Folder, name: string, head:
 
   const type = folder === "notes" ? "note" : "article";
   const opened = await openPull(env, token, folder, name, {
-    title: `${base.file ? "Update" : "Add"} ${type}: ${data.title}`,
-    body: `${base.file ? "Updates" : "Adds"} \`${contentPath(folder, name)}\`. Merging this publishes it at ${pageUrl(env, folder, name)}`,
+    title: `${draft.moved ? "Change to" : base.file ? "Update" : "Add"} ${type}: ${data.title}`,
+    body: draft.moved
+      ? `Moves \`${other}\` to \`${contentPath(folder, name)}\`. Merging this publishes it at ${pageUrl(env, folder, name)} and takes ${pageUrl(env, otherFolder(folder), name)} offline, so links to that will stop working.`
+      : `${base.file ? "Updates" : "Adds"} \`${contentPath(folder, name)}\`. Merging this publishes it at ${pageUrl(env, folder, name)}`,
   });
   return { outcome: "open", state: opened };
 }
@@ -522,4 +572,60 @@ export async function removeEntry(env: Env, folder: Folder, name: string, baseOi
     body: `Deletes \`${path}\`. Merging this takes ${pageUrl(env, folder, name)} offline, and links to it will stop working.`,
   });
   return { outcome: "open", state: opened };
+}
+
+export type MoveResult =
+  | { outcome: "moved" }
+  | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState }
+  | { outcome: "blocked"; error: string };
+
+/**
+ * Turns an article into a note or the other way around, as a draft in the other folder. A
+ * published entry stays as it is until that draft's pull request is merged.
+ */
+export async function moveEntry(env: Env, folder: Folder, name: string, head: string | null, baseOid: string | null): Promise<MoveResult> {
+  const token = await getToken(env, "save");
+  const target = otherFolder(folder);
+  const [{ state }, other] = await Promise.all([loadEntry(env, token, folder, name), loadEntry(env, token, target, name)]);
+  const { base, draft } = state;
+  if (state.removal) return { outcome: "blocked", error: "This entry is waiting to be deleted. Choose to keep it first." };
+  if ((draft?.head ?? null) !== head) return { outcome: "conflict", reason: "draft", state };
+  if ((base.file?.oid ?? null) !== baseOid || (draft && draft.baseOid !== baseOid)) return { outcome: "conflict", reason: "published", state };
+  const file = draft?.file ?? base.file;
+  if (!file) return { outcome: "conflict", reason: "draft", state };
+
+  const type = FOLDERS[target];
+  if (other.state.draft || other.state.removal) return { outcome: "blocked", error: `There already is a draft of ${type === "note" ? "a note" : "an article"} with this address.` };
+  const theirs = other.state.base.file;
+  // Changing the type back is fine, as long as the published version is the one it came from
+  if (theirs && !draft?.moved) return { outcome: "blocked", error: `There already is ${type === "note" ? "a note" : "an article"} with this address.` };
+  if (theirs && theirs.oid !== draft!.moved!.from) return { outcome: "blocked", error: `Not possible: ${TWIN_CHANGED}.` };
+
+  let text: string;
+  try {
+    text = changeType(file.text, type);
+  } catch (error) {
+    return { outcome: "blocked", error: `The type can't be changed: ${(error as Error).message}` };
+  }
+  const images = draft?.images ?? [];
+  // Back to exactly what is published: then no draft is needed at all
+  if (text !== theirs?.text || images.length) {
+    const changed = await commitChange(env, token, {
+      folder: target,
+      name,
+      message: `Change to ${type}: ${name}`,
+      from: base.commit,
+      parents: [base.commit, ...(other.leftover ? [other.branchHead!] : [])],
+      files: [
+        { path: contentPath(target, name), content: text },
+        ...(base.file ? [{ path: contentPath(folder, name), sha: null }] : []),
+        ...images.map(({ path, sha }) => ({ path: ASSETS + path, sha })),
+      ],
+      branchHead: other.branchHead,
+    });
+    if (changed) return { outcome: "blocked", error: `A draft of this ${type} was just saved elsewhere. Reload the page.` };
+  }
+  // Only now that the new draft is safe
+  if (draft) await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
+  return { outcome: "moved" };
 }

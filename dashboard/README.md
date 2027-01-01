@@ -56,6 +56,10 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 - **Delete article** or **Delete note** opens a pull request that deletes the published file, on the same kind of branch as a draft. The page stays online until you merge it, and **Keep this article** cancels it. A draft has to be discarded first. Images stay in the repository, because other entries may use them.
 - `worker/reviews.ts` looks for the checks named `build` and `Workers Builds: portfolio`. Change them there if you rename either.
 
+## Changing the type
+
+**Type** in the form turns an article into a note, or back. Since the type is the folder, this makes a draft in the other folder. For a published entry, that draft also deletes the old file, so merging its pull request moves the page from `/article/<slug>/` to `/note/<slug>/`. Links to the old address stop working. Until then, nothing changes on the site.
+
 ## Setting it up for real
 
 Choose one:

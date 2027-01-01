@@ -179,7 +179,7 @@ function handle(repo, reviews, method, pathname, params, body) {
       } } }];
     }
     if (query.includes("query Drafts(")) {
-      const drafts = Object.entries(variables).filter(([name]) => /^d\d+$/.test(name));
+      const drafts = Object.entries(variables).filter(([name]) => /^[dt]\d+$/.test(name));
       return [200, { data: { repository: {
         base: target(variables.base, () => ({})),
         ...Object.fromEntries(drafts.map(([name, expression]) => {
@@ -212,9 +212,11 @@ function handle(repo, reviews, method, pathname, params, body) {
   if (method === "GET" && (match = /^compare\/(\w+)\.\.\.(\w+)$/.exec(route))) {
     const [, base, head] = match;
     const start = git("merge-base", base, head);
-    const files = git("diff", "--raw", "--no-renames", "--abbrev=40", start, head).split("\n").filter(Boolean).map((line) => {
-      const [info, filename] = line.split("\t");
+    const files = git("diff", "--raw", "--find-renames", "--abbrev=40", start, head).split("\n").filter(Boolean).map((line) => {
+      const [info, name, newName] = line.split("\t");
       const [, , , sha, status] = info.split(" ");
+      if (newName) return { filename: newName, previous_filename: name, sha, status: "renamed" };
+      const filename = name;
       return { filename, sha, status: { A: "added", D: "removed" }[status] ?? "modified" };
     });
     return [200, { ahead_by: Number(git("rev-list", "--count", `${base}..${head}`)), merge_base_commit: { sha: start }, files }];
