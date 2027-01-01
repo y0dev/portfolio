@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slugifyTitle } from "../../scripts/content/core.mjs";
 import { toDataUrl } from "./api";
+import { contentImages, describeImage } from "./images";
 import type { Folder, NewImage } from "./types";
 import { BUTTON, INPUT, PRIMARY } from "./ui";
 
@@ -18,8 +19,10 @@ interface Props {
   purpose: "cover" | "body";
   folder: Folder;
   name: string;
-  /** Everything that can be chosen, as paths inside assets/ */
+  /** Every file there is, as paths inside assets/ */
   assets: string[];
+  /** All entries, including this one as it is now */
+  texts: string[];
   siteUrl: string;
   /** Images that aren't on the public site yet */
   local: Record<string, string>;
@@ -42,20 +45,20 @@ async function cleanPhoto(file: File): Promise<Blob> {
   );
 }
 
-export default function ImagePicker({ purpose, folder, name, assets, siteUrl, local, onUpload, onPick, onClose }: Props) {
+export default function ImagePicker({ purpose, folder, name, assets, texts, siteUrl, local, onUpload, onPick, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [search, setSearch] = useState("");
   const [path, setPath] = useState("");
+  const [uploaded, setUploaded] = useState("");
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => dialog.current?.showModal(), []);
-  const images = useMemo(
-    () => assets.filter((asset) => /^images\/.+\.(png|jpe?g|gif|webp|svg)$/i.test(asset)),
-    [assets],
-  );
+  const images = useMemo(() => contentImages(assets, texts, purpose), [assets, texts, purpose]);
   const shown = images.filter((image) => image.toLowerCase().includes(search.trim().toLowerCase()));
+  // Only a new image needs describing. Others get a description from their name.
+  const isNew = path !== "" && path === uploaded;
   const source = (image: string) => local[image] ?? new URL(`/assets/${image}`, siteUrl).href;
 
   async function upload(file: File | undefined) {
@@ -79,6 +82,8 @@ export default function ImagePicker({ purpose, folder, name, assets, siteUrl, lo
     onUpload({ path: target, blob, url: await toDataUrl(blob) });
     setSearch("");
     setPath(target);
+    setUploaded(target);
+    setAlt("");
   }
 
   return (
@@ -92,7 +97,7 @@ export default function ImagePicker({ purpose, folder, name, assets, siteUrl, lo
         className="flex h-full flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          onPick({ path, alt: alt.trim(), caption: caption.trim() });
+          onPick({ path, alt: isNew ? alt.trim() : describeImage(path), caption: caption.trim() });
         }}
       >
         <div className="space-y-3 border-b border-dr-border p-4">
@@ -121,10 +126,12 @@ export default function ImagePicker({ purpose, folder, name, assets, siteUrl, lo
           {shown.length === 0 && <li className="col-span-full text-sm text-dr-text-muted">No image matches this search.</li>}
         </ul>
         <div className="space-y-3 border-t border-dr-border p-4">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">Description for people who can't see it</span>
-            <input required value={alt} onChange={(event) => setAlt(event.target.value)} className={INPUT} />
-          </label>
+          {isNew && (
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium">Description for people who can't see it</span>
+              <input required value={alt} onChange={(event) => setAlt(event.target.value)} className={INPUT} />
+            </label>
+          )}
           {purpose === "body" && (
             <label className="block text-sm">
               <span className="mb-1 block font-medium">Caption (optional)</span>

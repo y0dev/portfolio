@@ -85,7 +85,7 @@ test("signs in, works, and signs out", async () => {
 
   const response = await login(PASSWORD);
   assert.deepEqual([response.status, response.headers.location], [303, "/"]);
-  assert.match(response.headers["set-cookie"][0], /^dashboard_session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Strict; Max-Age=43200$/);
+  assert.match(response.headers["set-cookie"][0], /^dashboard_session=\d+\.[\w-]{22}\.[\w-]{43}; Path=\/; HttpOnly; SameSite=Strict; Max-Age=604800$/);
   const Cookie = response.headers["set-cookie"][0].split(";")[0];
 
   const home = await send("/", { headers: { Cookie } });
@@ -187,13 +187,34 @@ test("sessions and limits run out", async () => {
   time = 1001;
   assert.equal(mayCall(), true);
 
-  const access = createSignIn(vars.DASHBOARD_PASSWORD_HASH, () => time);
+  const access = createSignIn(vars.DASHBOARD_PASSWORD_HASH, "secret", () => time);
   const url = "http://localhost/login";
   const response = await access.handle(new Request(url, { method: "POST", headers: FROM_PAGE }), new URLSearchParams({ password: PASSWORD }).toString());
   const request = new Request(url, { headers: { Cookie: response.headers.get("Set-Cookie").split(";")[0] } });
   assert.equal(access.isSignedIn(request), true);
-  time += 12 * 3_600_000 + 1;
+  time += 7 * 24 * 3_600_000 - 1;
+  assert.equal(access.isSignedIn(request), true);
+  time += 1;
   assert.equal(access.isSignedIn(request), false);
+});
+
+test("stays signed in after a restart, until the password or key changes", async () => {
+  const start = (hash = vars.DASHBOARD_PASSWORD_HASH, secret = "secret") => createSignIn(hash, secret);
+  const url = "http://localhost/login";
+  const response = await start().handle(new Request(url, { method: "POST", headers: FROM_PAGE }), new URLSearchParams({ password: PASSWORD }).toString());
+  const cookie = response.headers.get("Set-Cookie").split(";")[0];
+  const accepts = (access, Cookie = cookie) => access.isSignedIn(new Request(url, { headers: { Cookie } }));
+
+  assert.equal(accepts(start()), true);
+  // The same password, set again
+  assert.equal(accepts(start(await hashPassword(PASSWORD))), false);
+  assert.equal(accepts(start(undefined, "other")), false);
+
+  // Nobody can make a cookie, or make one last longer
+  const [expires, random, signature] = cookie.replace("dashboard_session=", "").split(".");
+  const swapped = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+  const forged = [[Number(expires) + 1, random, signature], [`0${expires}`, random, signature], [expires, random.split("").reverse().join(""), signature], [expires, random, swapped], [expires, random, ""], [expires, random]];
+  for (const parts of forged) assert.equal(accepts(start(), `dashboard_session=${parts.join(".")}`), false, parts.join("."));
 });
 
 test("doesn't start with settings that are missing or wrong", async () => {
