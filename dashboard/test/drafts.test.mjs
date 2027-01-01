@@ -35,7 +35,7 @@ const newNote = (name, overrides = {}) =>
   createEntry(
     {
       title: "New", slug: name, type: "note", date: "2026-12-31", description: "About", tags: ["Test"],
-      image: { name: "images/docker.png", alt: "Docker" }, ...overrides,
+      image: { name: "images/icons/docker.png", alt: "Docker" }, ...overrides,
     },
     "## Hi\n\nText",
   );
@@ -190,6 +190,16 @@ test("doesn't overwrite a change made during the save", async () => {
   assert.equal(show(NOTE_REF, NOTE_FILE), `${theirs}again\n`);
 });
 
+test("an uploaded icon goes to the other icons, but never replaces one", async () => {
+  const { base } = await open(NOTE.folder, NOTE.name);
+  const draft = { ...NOTE, text: `${base.file.text}icon\n`, baseOid: base.file.oid };
+  const sha = await upload();
+  const taken = await save({ ...draft, images: [{ path: "images/icons/docker.png", sha }] });
+  assert.deepEqual([taken.status, taken.error], [409, "There already is an image called images/icons/docker.png"]);
+  assert.equal((await save({ ...draft, images: [{ path: "images/icons/brand-new.png", sha }] })).outcome, "saved");
+  assert.deepEqual(repo.git("diff", "--name-only", "master", NOTE_REF).split("\n"), [NOTE_FILE, "public/assets/images/icons/brand-new.png"]);
+});
+
 test("a draft catches up when the published file changed after it began", async () => {
   const { base } = await open(NOTE.folder, NOTE.name);
   const path = "images/notes/sample-note/a.png";
@@ -259,6 +269,8 @@ test("rejects bad input before it reaches GitHub", async () => {
     "image outside": image("../../.github/workflows/x.png"),
     "image of another entry": image("images/notes/other/x.png"),
     "image in a subfolder": image("images/notes/sample/../x.png"),
+    "image in a folder of icons": image("images/icons/theology/x.png"),
+    "image next to the icons": image("images/icons/../x.png"),
     svg: image("images/notes/sample/x.svg"),
     "double extension": image("images/notes/sample/x.html.png"),
     "image id": image("images/notes/sample/x.png", "HEAD"),

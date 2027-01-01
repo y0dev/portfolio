@@ -6,7 +6,7 @@ import { applyChange, readEntries } from "../src/entries.ts";
 import { setup } from "./helpers.mjs";
 
 const TEXT = createEntry(
-  { title: "Act Like Man", slug: "late", type: "note", date: "2026-12-31", description: "About", tags: ["Test"], image: { name: "images/docker.png", alt: "Docker" } },
+  { title: "Act Like Man", slug: "late", type: "note", date: "2026-12-31", description: "About", tags: ["Test"], image: { name: "images/icons/docker.png", alt: "Docker" } },
   "Text",
 );
 const RENAMED = editEntry(TEXT, { title: "Act Like Men" });

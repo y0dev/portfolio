@@ -6,7 +6,7 @@ date: "2023-08-11"
 description: "Article on the depth first search definition and its usage for a tree and a graph."
 tags: ["Data Structures", "Algorithms", "Tech Interview"]
 image:
-  name: images/algorithm.png
+  name: images/icons/algorithm.png
   alt: "algo-img"
 style: plain
 ---

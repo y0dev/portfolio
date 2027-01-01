@@ -6,7 +6,7 @@ date: "2021-08-11"
 description: "parenting as a Christian with few rules from Doug Wilson podcast"
 tags: ["Parenting", "Christ", "Children"]
 image:
-  name: images/family.png
+  name: images/icons/family.png
   alt: "parenting-img"
 style: plain
 ---

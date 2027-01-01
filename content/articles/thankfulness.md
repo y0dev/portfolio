@@ -6,7 +6,7 @@ date: "2023-03-10"
 description: "devotional from my morning reading on thankfulness and why we should always be thankful."
 tags: ["Christ", "Salvation", "Love", "Thankful"]
 image:
-  name: images/thankful.png
+  name: images/icons/thankful.png
   alt: "thankful-icon"
 style: plain
 ---

@@ -41,7 +41,7 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 - The repository is public, so drafts are too, including their images.
 - A save changes only the edited values and leaves the rest of the file as it was. Saving without edits commits nothing.
 - If the draft or the published file changed on GitHub since you opened it, nothing is overwritten. The dashboard shows the differences and lets you choose.
-- New images go to `public/assets/images/<folder>/<slug>/`. JPEG photos are drawn again before upload, which removes hidden data such as location and limits them to 2000 pixels.
+- The main image of an entry is an icon: the dashboard offers only what is in `public/assets/images/icons/`, and puts uploaded icons there. Images for the text go to `public/assets/images/<folder>/<slug>/`. JPEG photos are drawn again before upload, which removes hidden data such as location and limits them to 2000 pixels.
 - **Delete draft** or **Discard draft** deletes its branch, which also closes its pull request. The dashboard warns first, and refuses if the draft changed since you opened it.
 
 ## Publishing

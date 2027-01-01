@@ -6,7 +6,7 @@ date: "November 26, 2026"
 description: "Notes on using the Run Stitch in Hatch Embroidery, covering its purpose, types, editing, properties, shortcuts, best practices, and common mistakes."
 tags: ["Embroidery", "Digitizing", "Hatch"]
 image:
-  name: images/embroidery.png
+  name: images/icons/embroidery.png
   alt: "embroidery-img"
 ---
 
