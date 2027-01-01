@@ -61,6 +61,29 @@ test("saves an edit to its own branch and leaves master alone", async () => {
   assert.deepEqual(drafts, ["notes/docker_net_app_notes"]);
 });
 
+test("opens an entry that isn't on GitHub yet", async () => {
+  const response = await call("/api/entry?folder=articles&name=brand-new", { token });
+  assert.equal(response.status, 200);
+  const { base, draft, review, build } = await response.json();
+  assert.deepEqual([base.file, draft, review, build], [null, null, null, null]);
+});
+
+test("other query errors are still reported, in a form that Cloudflare passes on", async () => {
+  const errors = [{ type: "FORBIDDEN", path: ["repository", "base"], message: "secret detail" }];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const reply = await original(url, init);
+    return String(url).endsWith("/graphql") ? Response.json({ ...(await reply.json()), errors }) : reply;
+  };
+  try {
+    const response = await call("/api/entry?folder=notes&name=docker_net_app_notes", { token });
+    assert.equal(response.status, 500);
+    assert.ok(!(await response.text()).includes("secret detail"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("saving without edits commits nothing", async () => {
   const { base } = await open(NOTE.folder, NOTE.name);
   const result = await save({ ...NOTE, text: base.file.text, baseOid: base.file.oid });

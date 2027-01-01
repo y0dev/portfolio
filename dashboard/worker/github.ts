@@ -73,7 +73,9 @@ async function query(env: Env, token: string, text: string, variables: Record<st
     query: text,
     variables: { owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, base: `refs/heads/${env.GITHUB_BRANCH}`, ...variables },
   });
-  if (errors?.length) throw new Error(`GitHub query failed: ${JSON.stringify(errors).slice(0, 300)}`);
+  // A file that doesn't exist (yet) is null in the data, and also reported as an error
+  const failed = errors?.filter((error: any) => !(error.type === "NOT_FOUND" && error.path?.at(-1) === "file"));
+  if (failed?.length) throw new Error(`GitHub query failed: ${JSON.stringify(failed).slice(0, 300)}`);
   if (!data?.repository?.base?.target?.oid) throw new Error(`Branch ${env.GITHUB_BRANCH} was not found`);
   return data.repository;
 }
