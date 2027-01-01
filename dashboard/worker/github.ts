@@ -1,6 +1,6 @@
 import { SignJWT, importPKCS8 } from "jose";
 import { FOLDERS, validateEntry } from "../../scripts/content/core.mjs";
-import { changeType } from "../../scripts/content/edit.mjs";
+import { changeSlug, changeType } from "../../scripts/content/edit.mjs";
 import type { Env } from "./env.ts";
 import { findReview, readBuild } from "./reviews.ts";
 import type { Build, Review } from "./reviews.ts";
@@ -627,5 +627,41 @@ export async function moveEntry(env: Env, folder: Folder, name: string, head: st
   }
   // Only now that the new draft is safe
   if (draft) await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
+  return { outcome: "moved" };
+}
+
+/** Gives a draft another address. Published entries keep theirs, because other sites may link to them. */
+export async function renameEntry(env: Env, folder: Folder, name: string, head: string, to: string): Promise<MoveResult> {
+  const token = await getToken(env, "save");
+  const [{ state }, target, twin] = await Promise.all([
+    loadEntry(env, token, folder, name),
+    loadEntry(env, token, folder, to),
+    loadEntry(env, token, otherFolder(folder), to),
+  ]);
+  const { base, draft } = state;
+  if (draft?.head !== head) return { outcome: "conflict", reason: "draft", state };
+  if (base.file || draft.moved) return { outcome: "blocked", error: "This is published already, so its address can't be changed." };
+  // Articles and notes can't share an address either
+  if ([target, twin].some(({ state: { base, draft, removal } }) => base.file || draft || removal)) {
+    return { outcome: "blocked", error: "Another article or note already uses this address." };
+  }
+
+  let text: string;
+  try {
+    text = changeSlug(draft.file.text, to);
+  } catch (error) {
+    return { outcome: "blocked", error: `The address can't be changed: ${(error as Error).message}` };
+  }
+  const changed = await commitChange(env, token, {
+    folder,
+    name: to,
+    message: `Rename ${name} to ${to}`,
+    from: base.commit,
+    parents: [base.commit, ...(target.leftover ? [target.branchHead!] : [])],
+    files: [{ path: contentPath(folder, to), content: text }, ...draft.images.map(({ path, sha }) => ({ path: ASSETS + path, sha }))],
+    branchHead: target.branchHead,
+  });
+  if (changed) return { outcome: "blocked", error: "Another article or note just took this address." };
+  await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
   return { outcome: "moved" };
 }

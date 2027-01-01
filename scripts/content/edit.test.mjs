@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import { FOLDERS, validateEntry } from "./core.mjs";
-import { changeType, createEntry, editEntry, openEntry } from "./edit.mjs";
+import { changeSlug, changeType, createEntry, editEntry, openEntry } from "./edit.mjs";
 
 const root = new URL("../../", import.meta.url);
 const files = Object.keys(FOLDERS).flatMap((folder) =>
@@ -52,6 +52,13 @@ test("changing the type of any existing file changes only that line, and back ag
     assert.equal(changeType(changed, FOLDERS[folder]), source, filename);
   }
   assert.throws(() => changeType(SAMPLE, "page"), /unknown type/);
+});
+
+test("changing the address changes only that line", () => {
+  assert.deepEqual(changedLines(SAMPLE, changeSlug(SAMPLE, "new-name")), [["slug: sample"], ["slug: new-name"]]);
+  // Would be read as a number without quotes
+  assert.equal(openEntry(changeSlug(SAMPLE, "2027")).data.slug, "2027");
+  for (const bad of ["", "../x", "Upper", "a b", "a\nb: c"]) assert.throws(() => changeSlug(SAMPLE, bad), /can't be used/);
 });
 
 test("saving any existing file without edits returns it unchanged", () => {

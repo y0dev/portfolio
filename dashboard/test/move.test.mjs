@@ -164,6 +164,60 @@ test("keeps the old draft if the new one can't be saved", async () => {
   assert.equal(repo.git("rev-parse", ref("articles")), head);
 });
 
+const rename = (head, to, folder = "articles") => post("/api/rename", { folder, name: NAME, head, to });
+const drafts = () => repo.git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/heads/content/").split("\n").filter(Boolean);
+
+test("gives a draft another address, with its images", async () => {
+  repo.git("update-ref", "refs/heads/master", empty);
+  const path = `images/articles/${NAME}/a.png`;
+  const { sha } = await (await call("/api/image", { token, method: "POST", headers: FROM_PAGE, body: PNG })).json();
+  const text = entry("article", `## Hi\n\n![A](/assets/${path})`);
+  const { head } = (await save("articles", { text, images: [{ path, sha }] })).state.draft;
+  await publish("articles", head);
+
+  assert.deepEqual(await rename(head, "better-name"), { status: 200, outcome: "moved" });
+  assert.deepEqual(drafts(), ["articles/better-name"]);
+  assert.equal(reviews.pulls[0].state, "closed");
+  assert.equal(repo.git("rev-parse", "master"), empty);
+  const { draft } = await (await call("/api/entry?folder=articles&name=better-name", { token })).json();
+  assert.equal(draft.file.text, text.replace("slug: move-me", "slug: better-name"));
+  assert.deepEqual(draft.images, [{ path, sha }]);
+  assert.equal((await post("/api/publish", { folder: "articles", name: "better-name", head: draft.head })).outcome, "open");
+  // Nothing is left at the old address
+  assert.deepEqual(rows(await list()), []);
+});
+
+test("doesn't change the address of anything published", async () => {
+  const { head } = (await save("articles", { text: entry("article", "More"), baseOid: oid(ARTICLE) })).state.draft;
+  assert.match((await rename(head, "better-name")).error, /published already/);
+  await move("articles", head, oid(ARTICLE));
+  assert.match((await rename((await open("notes")).draft.head, "better-name", "notes")).error, /published already/);
+  assert.deepEqual(drafts(), [`notes/${NAME}`]);
+});
+
+test("doesn't take an address that is in use, or rename a draft that changed", async () => {
+  repo.push("master", { "content/notes/used-note.md": entry("note"), "content/articles/used-article.md": entry("article") });
+  const fresh = { folder: "articles", name: "fresh", head: null, baseOid: null, images: [], text: entry("article").replace("slug: move-me", "slug: fresh") };
+  const { head } = (await post("/api/draft", fresh)).state.draft;
+  await post("/api/draft", { ...fresh, folder: "notes", name: "used-draft", text: entry("note").replace("slug: move-me", "slug: used-draft") });
+  const change = (to, from = head) => post("/api/rename", { folder: "articles", name: "fresh", head: from, to });
+  for (const to of ["used-note", "used-article", "used-draft"]) {
+    const result = await change(to);
+    assert.deepEqual([result.status, /already uses/.test(result.error)], [409, true], to);
+  }
+  assert.equal((await change("free", "a".repeat(40))).reason, "draft");
+
+  fakes.hooks.before = (method, path) => {
+    if (method === "POST" && path.endsWith("/git/refs")) throw new Error("GitHub is down");
+  };
+  assert.equal((await change("free")).status, 500);
+  assert.deepEqual(drafts(), ["articles/fresh", "notes/used-draft"]);
+
+  fakes.hooks.before = undefined;
+  for (const to of ["../x", "fresh", "", null, "a".repeat(101)]) assert.equal((await change(to)).status, 400, to);
+  assert.equal((await change("free", "master")).status, 400);
+});
+
 test("rejects bad, foreign and too many requests before they reach GitHub", async () => {
   const good = { folder: "notes", name: NAME, head: null, baseOid: "a".repeat(40) };
   const send = (change = {}, options) => post("/api/move", { ...good, ...change }, options);

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { FOLDERS, SLUG, slugifyTitle } from "../../scripts/content/core.mjs";
+import { FOLDERS } from "../../scripts/content/core.mjs";
 import { createEntry } from "../../scripts/content/edit.mjs";
+import { slugProblem, suggestSlug } from "./entries";
 import type { Content, Folder } from "./types";
 import { BUTTON, INPUT, PRIMARY } from "./ui";
 
@@ -18,17 +19,9 @@ export default function NewEntry({ content, onCreate }: Props) {
   const [folder, setFolder] = useState<Folder>("articles");
   const [title, setTitle] = useState("");
   const [ownSlug, setOwnSlug] = useState<string>();
-  const slug = ownSlug ?? slugifyTitle(title).slice(0, 100).replace(/-$/, "");
+  const slug = ownSlug ?? suggestSlug(title);
 
-  const taken =
-    content.files.some((file) => file.name === slug) || content.drafts.some((draft) => draft.split("/")[1] === slug);
-  const problem = !slug
-    ? ""
-    : taken
-      ? "Another article or note already uses this address."
-      : !SLUG.test(slug) || slug.length > 100
-        ? "Use lowercase letters and numbers, separated by single dashes."
-        : "";
+  const problem = slugProblem(slug, content);
 
   return (
     <form
@@ -57,7 +50,7 @@ export default function NewEntry({ content, onCreate }: Props) {
         <span className="mb-1 block font-medium">Address</span>
         <input required value={slug} onChange={(event) => setOwnSlug(event.target.value)} aria-describedby="slug-help" className={`${INPUT} font-mono`} />
         <span id="slug-help" className="mt-1 block text-dr-text-muted">
-          {problem ? <strong className="text-red-700 dark:text-red-400">{problem}</strong> : `/${FOLDERS[folder]}/${slug || "…"}/ — this can't be changed here later.`}
+          {problem ? <strong className="text-red-700 dark:text-red-400">{problem}</strong> : `/${FOLDERS[folder]}/${slug || "…"}/ — this can't be changed once it's published.`}
         </span>
       </label>
       <div className="flex gap-2">
