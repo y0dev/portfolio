@@ -33,6 +33,8 @@ docker compose up -d --wait || fail "The container didn't start"
 curl -s -o /dev/null -c cookies -H 'Sec-Fetch-Site: same-origin' --data-urlencode "password=$password" $url/login
 [ "$(status -b cookies $url/)" = 200 ] || fail "Signing in didn't work"
 [ "$(status -b cookies $url/preview.html)" = 200 ] || fail "The preview is missing"
+docker compose up -d --wait --force-recreate || fail "The container didn't start again"
+[ "$(status -b cookies $url/)" = 200 ] || fail "A new container forgot who was signed in"
 
 [ "$(docker compose port dashboard 4000)" = 127.0.0.1:4000 ] || fail "The port is open to the network"
 [ "$(docker compose exec -T dashboard id -u)" = "$(id -u)" ] || fail "It runs as the wrong user"

@@ -27,7 +27,7 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 
 - `worker/app.ts` answers every request, after a sign-in check that differs per version: `worker/index.ts` adds Cloudflare Access, and `server/` adds a password.
 - `worker/access.ts` checks Cloudflare Access's signed token on every request, including pages and scripts, and allows one email address. Missing settings mean nobody gets in.
-- `server/sign-in.ts` checks the password and keeps sessions in memory for 12 hours. It allows five attempts a minute.
+- `server/sign-in.ts` checks the password and signs a cookie that lasts 7 days. The signature depends on the password and the GitHub key, so nothing is stored and a rebuild keeps you signed in. Changing either one signs out every browser. It allows five attempts a minute.
 - `worker/github.ts` reads and saves content through a GitHub App, with one-hour tokens for this repository only. Reading uses a token that can't write, and opening a pull request uses one that can't change files.
 - `worker/reviews.ts` finds an entry's pull request and reports its checks, Cloudflare's preview address and the release after merging.
 - `worker/images.ts` accepts PNG, JPEG, WebP and GIF up to 2 MB, judged by the file's contents.

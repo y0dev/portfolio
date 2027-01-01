@@ -92,7 +92,7 @@ function createAssets(folder: string): Env["ASSETS"] {
 }
 
 export function createServer({ passwordHash, hosts, pages, env: settings }: Settings) {
-  const signIn = createSignIn(passwordHash);
+  const signIn = createSignIn(passwordHash, settings.GITHUB_PRIVATE_KEY);
   const mayWrite = createLimiter(30, 60_000);
   const env: Env = {
     ...settings,
