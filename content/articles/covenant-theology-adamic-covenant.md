@@ -6,8 +6,8 @@ date: "2026-12-31"
 description: "Introduction to Covenant Theology series. This article will go through an intro of covenant theology and the first covenant better known as the covenant of works."
 tags: ["Theology", "Covenant"]
 image:
-  name: "images/icons/bible-icon.png"
-  alt: "Picture of a Cross"
+  name: "images/articles/theology/covenant-scroll.png"
+  alt: "Covenant scroll"
 ---
 
 
