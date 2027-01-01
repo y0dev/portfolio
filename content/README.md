@@ -49,15 +49,15 @@ A slug can only be used once across both folders. Entries are listed newest firs
 
 - `##`, `###` and `####` each start a new section and look the same. The heading is shown as plain text, so skip bold and links in it. Use `#####` for a smaller heading inside a section.
 - Name the language after the opening code fence, for example ` ```bash `.
-- Images go in `public/assets/images/` and are written as `![Description](/assets/images/example.png)`. A following line in `*italics*`, after a blank line, becomes the caption.
+- Images go in `public/assets/images/articles/` or `notes/` and are written as `![Description](/assets/images/articles/example.png)`. A following line in `*italics*`, after a blank line, becomes the caption.
 - Write placeholders such as `<container-name>` inside backticks, or browsers will hide them.
 - For an image carousel:
 
   ```markdown
   :::carousel
-  ![First](/assets/images/one.png)
+  ![First](/assets/images/articles/one.png)
   *Caption*
-  ![Second](/assets/images/two.png)
+  ![Second](/assets/images/articles/two.png)
   :::
   ```
 
