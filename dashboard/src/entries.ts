@@ -4,10 +4,24 @@ import type { Content, Entry, Folder } from "./types";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-/** One row per entry, newest first. Entries that only exist as a draft come before them. */
-export function readEntries({ files, assets, drafts, inReview }: Content): Entry[] {
+/** What a row shows of a file. */
+function summary(data: any, name: string) {
+  return {
+    title: text(data?.title) || name,
+    date: text(data?.date) || undefined,
+    time: parseDate(text(data?.date)) ?? 0,
+    tags: Array.isArray(data?.tags) ? data.tags.map(String) : [],
+  };
+}
+
+/**
+ * One row per entry, newest first. Entries that only exist as a draft come before them.
+ * A draft's title, date and tags are shown instead of the published ones.
+ */
+export function readEntries({ files, assets, drafts, draftFiles, inReview }: Content): Entry[] {
   const names = new Set(assets);
   const hasDraft = new Set(drafts);
+  const draftData = new Map(draftFiles.map((file) => [`${file.folder}/${file.name}`, parseFile(file.text).data]));
   const published = new Set(files.map((file) => `${file.folder}/${file.name}`));
 
   const rows = files.map(({ folder, name, text: source }): Entry => {
@@ -15,10 +29,7 @@ export function readEntries({ files, assets, drafts, inReview }: Content): Entry
     return {
       folder,
       name,
-      title: text(data?.title) || name,
-      date: text(data?.date) || undefined,
-      time: parseDate(text(data?.date)) ?? 0,
-      tags: Array.isArray(data?.tags) ? data.tags.map(String) : [],
+      ...summary(draftData.get(`${folder}/${name}`) ?? data, name),
       problems: errors.length,
       draft: hasDraft.has(`${folder}/${name}`),
       inReview: inReview.includes(`${folder}/${name}`),
@@ -29,7 +40,7 @@ export function readEntries({ files, assets, drafts, inReview }: Content): Entry
     .filter((id) => !published.has(id))
     .map((id): Entry => {
       const [folder, name] = id.split("/") as [Folder, string];
-      return { folder, name, title: name, time: Infinity, tags: [], problems: 0, draft: true, inReview: inReview.includes(id), published: false };
+      return { folder, name, ...summary(draftData.get(id), name), time: Infinity, problems: 0, draft: true, inReview: inReview.includes(id), published: false };
     });
   return [...unpublished, ...rows].sort(
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),
