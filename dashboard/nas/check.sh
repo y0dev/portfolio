@@ -21,6 +21,7 @@ docker compose build
 password='only used in this check'
 output=$( (sleep 4; printf '%s\r' "$password"; sleep 2; printf '%s\r' "$password"; sleep 4) |
   script -qec 'docker compose run --rm dashboard node dist-server/main.mjs set-password' /dev/null | tr -d '\r')
+if grep -q Warning <<< "$output"; then fail "A warning hides the password question"; fi
 if grep -q "$password" <<< "$output"; then fail "The password was shown while typing"; fi
 line=$(grep -o 'DASHBOARD_PASSWORD_HASH=scrypt.*' <<< "$output") || fail "set-password printed no setting"
 printf '%s\nGITHUB_APP_ID=1\nGITHUB_INSTALLATION_ID=1\n' "$line" > settings.env

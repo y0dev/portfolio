@@ -134,6 +134,33 @@ test("only answers to its own address", async () => {
   assert.equal((await send("/", { headers: { Cookie, Host: "127.0.0.1:9999" } })).status, 200);
 });
 
+test("works at an address on the home network, for its own pages only", async () => {
+  const lan = "192.168.1.5";
+  server.close();
+  server = createServer(readSettings({ ...vars, DASHBOARD_HOSTS: `localhost, ${lan}` }, path.join(dir, "pages")));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  port = server.address().port;
+  // Over plain http, browsers leave out Sec-Fetch-Site
+  const Host = `${lan}:${port}`;
+  const own = { Host, Origin: `http://${Host}` };
+
+  const foreign = ["http://evil.example", `http://${lan}`, `http://${lan}:1`, `https://${Host}`, `http://${Host}.evil.example`, "null", "", undefined];
+  for (const Origin of foreign) {
+    const headers = Origin === undefined ? { Host } : { Host, Origin };
+    assert.equal((await login(PASSWORD, headers)).status, 403, Origin);
+  }
+  // What the browser says itself always wins
+  assert.equal((await login(PASSWORD, { ...own, "Sec-Fetch-Site": "cross-site" })).status, 403);
+
+  const response = await login(PASSWORD, own);
+  assert.equal(response.status, 303);
+  const Cookie = response.headers["set-cookie"][0].split(";")[0];
+  assert.equal((await send("/", { headers: { Host, Cookie } })).status, 200);
+  assert.equal((await send("/api/draft", { method: "POST", headers: { ...own, Cookie }, body: "{}" })).status, 400);
+  assert.equal((await send("/api/draft", { method: "POST", headers: { Host, Cookie, Origin: "http://evil.example" }, body: "{}" })).status, 403);
+  assert.equal((await send("/", { headers: { Host: "192.168.1.6", Cookie } })).status, 421);
+});
+
 test("serves only the built pages", async () => {
   const Cookie = await signIn();
   for (const target of ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt", "/..\\secret.txt", "//localhost/../secret.txt", "/assets", "/C:/Windows/win.ini"]) {

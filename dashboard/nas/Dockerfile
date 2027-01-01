@@ -17,6 +17,8 @@ COPY dashboard/server ./server
 RUN npm run build && npm run build:server
 
 FROM node:22-slim
+# One of the packages mentions an experimental part of Node that the dashboard doesn't use
+ENV NODE_OPTIONS=--disable-warning=ExperimentalWarning
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000 GITHUB_PRIVATE_KEY_FILE=/run/secrets/github-key.pem
 WORKDIR /app
 COPY --from=build /app/dashboard/dist ./dist
@@ -25,5 +27,4 @@ USER node
 EXPOSE 4000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s \
   CMD ["node", "-e", "fetch('http://127.0.0.1:4000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-# One of the packages mentions an experimental part of Node that the dashboard doesn't use
-CMD ["node", "--disable-warning=ExperimentalWarning", "dist-server/main.mjs"]
+CMD ["node", "dist-server/main.mjs"]
