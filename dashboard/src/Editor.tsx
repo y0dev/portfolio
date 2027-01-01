@@ -59,22 +59,31 @@ interface EntryProps {
   /** Text of an entry that isn't on GitHub yet */
   created?: string;
   onDirty: (dirty: boolean) => void;
-  onSaved: () => void;
-  /** Something was deleted. `left` says whether the entry still exists in some form. */
-  onDeleted: (left: boolean) => void;
-  /** It is at `id` now, such as "notes/my-note". `source` is its text if it was never saved. */
-  onMoved: (id: string, source?: string) => void;
+  /** What was saved here a moment ago, in case GitHub still answers with an older version */
+  latest: () => EntryState | null;
+  /** It is like this on GitHub now */
+  onSaved: (state: EntryState) => void;
+  /**
+   * Something was deleted. `left` says whether the entry still exists in some form, and `state`
+   * is the plan to delete it, or null if its draft is gone.
+   */
+  onDeleted: (left: boolean, state: EntryState | null) => void;
+  /** It is at `id` now, such as "notes/my-note": with this `state`, or as this text if it was never saved. */
+  onMoved: (id: string, now: { source?: string; state?: EntryState }) => void;
 }
 
 /** Loads the latest version from GitHub before editing starts. */
 export default function EntryEditor(props: EntryProps) {
   const { folder, name, created } = props;
+  const latest = useRef(props.latest);
+  latest.current = props.latest;
   const [loaded, setLoaded] = useState<{ state: EntryState & { build: Build | null }; images: Record<string, string> }>();
   const [error, setError] = useState("");
 
   useEffect(() => {
     let current = true;
     getEntry(folder, name)
+      .then((state) => ({ ...state, ...latest.current() }))
       .then(async (state) => ({ state, images: await getDraftImages(folder, name, state) }))
       .then((value) => current && setLoaded(value))
       .catch((reason: Error) => current && setError(reason.message));
@@ -94,7 +103,7 @@ export default function EntryEditor(props: EntryProps) {
   if (!loaded) return <p role="status" className="p-8 text-dr-text-muted">Loading the latest version…</p>;
   const { state } = loaded;
   if (state.removal || (!state.base.file && !state.draft && state.review?.state === "merged" && created === undefined)) {
-    return <Removal folder={folder} name={name} initial={state} siteUrl={props.content.siteUrl} onChange={props.onSaved} onKept={() => props.onDeleted(true)} />;
+    return <Removal folder={folder} name={name} initial={state} siteUrl={props.content.siteUrl} onChange={props.onSaved} onKept={() => props.onDeleted(true, null)} />;
   }
   const source = loaded.state.draft?.file.text ?? loaded.state.base.file?.text ?? created;
   if (source === undefined) return <p className="p-8">There is no entry called {folder}/{name}.</p>;
@@ -189,7 +198,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setState(result.state);
       if (result.outcome === "conflict") setConflict(result.reason);
       setStatus({ kind: "idle" });
-      onSaved();
+      onSaved(result.state);
     } catch (error) {
       setStatus({ kind: "error", message: `No pull request opened: ${(error as Error).message}` });
     }
@@ -204,10 +213,10 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       // Exactly the draft seen here is now the published version, so later edits build on that
       setSeen({ head: null, baseOid: nextOid });
       setState(next);
-      onSaved();
+      onSaved(next);
     } else if (next.draft?.head === state.draft?.head && nextOid === publishedOid) {
       setState(next);
-      if (next.review?.state !== state.review?.state) onSaved();
+      if (next.review?.state !== state.review?.state) onSaved(next);
     }
     // Anything else is a change from elsewhere, which saving or reopening deals with
   }
@@ -226,7 +235,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setNewImages((current) => current.filter((image) => !used.includes(image)));
       setSeen({ head: result.state.draft?.head ?? null, baseOid: result.state.base.file?.oid ?? null });
       setStatus({ kind: "saved", message: result.outcome === "saved" ? "Draft saved" : "Nothing to save" });
-      onSaved();
+      onSaved(result.state);
     } catch (error) {
       setStatus({ kind: "error", message: `Not saved: ${(error as Error).message}` });
     }
@@ -243,7 +252,8 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setConflict(result.reason);
       return;
     }
-    onDeleted(result.outcome === "open" || state.base.file !== null);
+    if (result.outcome === "open") onDeleted(true, result.state);
+    else onDeleted(state.base.file !== null, null);
   }
 
   async function move() {
@@ -254,12 +264,12 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setConflict(result.reason);
       return;
     }
-    onMoved(`${otherFolder}/${name}`);
+    onMoved(`${otherFolder}/${name}`, { state: result.state });
   }
 
   async function rename() {
     const id = `${folder}/${address}`;
-    if (!state.draft) return onMoved(id, changeSlug(text, address!));
+    if (!state.draft) return onMoved(id, { source: changeSlug(text, address!) });
     const result = await renameEntry(folder, name, state.draft.head, address!);
     if (result.outcome === "conflict") {
       setAddress(null);
@@ -267,13 +277,13 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setConflict(result.reason);
       return;
     }
-    onMoved(id);
+    onMoved(id, { state: result.state });
   }
 
   function startMove() {
     if (onGitHub !== undefined) return setMoving(true);
     try {
-      onMoved(`${otherFolder}/${name}`, changeType(text, otherKind));
+      onMoved(`${otherFolder}/${name}`, { source: changeType(text, otherKind) });
     } catch (error) {
       setStatus({ kind: "error", message: `The type can't be changed: ${(error as Error).message}` });
     }
