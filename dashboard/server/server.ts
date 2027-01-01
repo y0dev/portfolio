@@ -106,12 +106,17 @@ export function createServer({ passwordHash, hosts, pages, env: settings }: Sett
   async function respond(incoming: http.IncomingMessage): Promise<Response> {
     // Another website could point its own name at this machine. Browsers still send that name.
     const host = /^([a-z0-9.-]+)(?::\d+)?$/i.exec(incoming.headers.host ?? "")?.[1].toLowerCase();
-    if (!host || !hosts.includes(host)) return new Response("Unknown address", { status: 421 });
+    if (!host || !hosts.includes(host)) return new Response("Unknown address. Open the dashboard as localhost, or add this address to DASHBOARD_HOSTS.", { status: 421 });
 
     const { pathname, search } = new URL(incoming.url ?? "/", "http://localhost");
     const method = incoming.method ?? "GET";
     const headers = new Headers();
     for (const [name, value] of Object.entries(incoming.headers)) if (typeof value === "string") headers.set(name, value);
+    // Browsers send Sec-Fetch-Site only over https or to localhost. Elsewhere, the page's own
+    // address in Origin shows just as well whether another website started the request.
+    if (!headers.has("Sec-Fetch-Site") && headers.get("Origin") === `http://${incoming.headers.host}`) {
+      headers.set("Sec-Fetch-Site", "same-origin");
+    }
     const url = new URL("http://localhost");
     url.pathname = pathname;
     url.search = search;

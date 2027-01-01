@@ -88,6 +88,14 @@ Then publish a first entry with [step 7 of SETUP.md](../SETUP.md#7-publish-a-fir
 
 Use a VPN to reach the NAS, such as Tailscale or the one built into your NAS or router, and open the same tunnel through it. Don't forward port 4000 in your router, and don't use Cloudflare Tunnel: both would put the dashboard on the internet with only its password in front.
 
+## Without a tunnel, on your home network
+
+You can also open the dashboard at the NAS's own address. **That connection isn't encrypted:** your password, your sign-in and your drafts could be read by a compromised device on your network. Use a password that you use nowhere else, and never forward the port in your router.
+
+1. In `settings.env`, add the NAS's address: `DASHBOARD_HOSTS=localhost,127.0.0.1,192.168.1.10`
+2. In `compose.yaml`, change the port line to `"4000:4000"`.
+3. Run `docker compose up -d` and open `http://192.168.1.10:4000`.
+
 ## Keeping it running
 
 - **Update:** `git pull`, then `docker compose up -d --build`. This also gets security fixes for the dashboard. Add `--pull always` to `docker compose build` now and then to update Node too.
@@ -105,5 +113,5 @@ Use a VPN to reach the NAS, such as Tailscale or the one built into your NAS or 
 | `GitHub: not working yet` with `404` | The App ID or the installation ID is wrong |
 | `administratively prohibited` from `ssh` | The NAS doesn't allow tunnels. Set `AllowTcpForwarding yes` in its `/etc/ssh/sshd_config` and restart SSH. Synology turns this off by default |
 | `Address already in use` from `ssh` | Something else uses port 4000, such as `npm run dev`. Use `-L 4001:127.0.0.1:4000` and open port 4001 |
-| `Unknown address` in the browser | Open it as `localhost`, not under the NAS's name |
+| `Unknown address` in the browser | Open it as `localhost`, or add the address to `DASHBOARD_HOSTS` as described above |
 | The build stops for lack of memory | Build on your computer with `docker build -f dashboard/nas/Dockerfile -t portfolio-dashboard .` in the repository root, and move it with `docker save` and `docker load`. For an ARM NAS, add `--platform linux/arm64` |
