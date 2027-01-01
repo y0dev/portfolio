@@ -150,8 +150,7 @@ function Dashboard({ initial }: { initial: Content }) {
           />
         ) : folder && name ? (
           <EntryEditor key={`${page} ${reloads}`} folder={folder as Folder} name={name} content={content} created={created[page]} onDirty={onDirty} onSaved={refresh}
-            onMoved={(source) => {
-              const moved = `${folder === "notes" ? "articles" : "notes"}/${name}`;
+            onMoved={(moved, source) => {
               dirty.current = false;
               setCreated(({ [page]: _, ...others }) => (source === undefined ? others : { ...others, [moved]: source }));
               if (source === undefined) refresh();

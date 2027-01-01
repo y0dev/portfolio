@@ -2,7 +2,7 @@
 // frontmatter with a YAML writer would reformat every existing file, so this replaces
 // only the values that changed. Runs in a browser too: no node: imports.
 import YAML from "yaml";
-import { FOLDERS, parseFile } from "./core.mjs";
+import { FOLDERS, SLUG, parseFile } from "./core.mjs";
 
 // The slug is the filename and the type is the folder, so changing them means moving the file.
 const EDITABLE = ["title", "date", "description", "tags", "image", "style"];
@@ -59,6 +59,12 @@ export function changeType(source, type) {
   return applyChanges(source, { type }, ["type"]);
 }
 
+/** The text for the same entry at another address. The file has to be renamed along with it. */
+export function changeSlug(source, slug) {
+  if (!SLUG.test(slug)) throw new Error(`"${slug}" can't be used as an address`);
+  return applyChanges(source, { slug }, ["slug"]);
+}
+
 function applyChanges(source, { body, ...fields }, editable) {
   for (const key of Object.keys(fields)) {
     if (!editable.includes(key)) throw new Error(`"${key}" can't be changed here`);
@@ -111,7 +117,9 @@ function applyChanges(source, { body, ...fields }, editable) {
           ? `{ name: ${quote(value.name)}, alt: ${quote(value.alt)} }`
           : key === "type"
             ? value
-            : quote(value);
+            : key === "slug"
+              ? YAML.stringify(value).trim()
+              : quote(value);
       if (pair?.value?.range) replaceValue(pair.value, text);
       else if (!pair) additions.push(`${key}: ${text}`);
       else throw new Error(`"${key}" is empty in the file: edit it on GitHub`);

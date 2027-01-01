@@ -60,6 +60,10 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 
 **Type** in the form turns an article into a note, or back. Since the type is the folder, this makes a draft in the other folder. For a published entry, that draft also deletes the old file, so merging its pull request moves the page from `/article/<slug>/` to `/note/<slug>/`. Links to the old address stop working. Until then, nothing changes on the site.
 
+## Changing the address
+
+**Change address** renames a draft that was never published, in the form under the title. It makes a draft with the new name, then deletes the old one. Published entries keep their address, because other sites may link to them. The title can always be changed.
+
 ## Setting it up for real
 
 Choose one:
