@@ -73,6 +73,8 @@ function createRepository() {
     });
   };
   return {
+    /** Every branch and the commit it is on */
+    refs: () => new Map(git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/").split("\n").map((line) => line.split(" "))),
     git, raw, attempt, store, tree, mergeTree, commit, blob, folder,
     /** Commits files straight to a branch, like an edit made on GitHub. */
     push(branch, files, message = "Edit on GitHub") {
@@ -148,17 +150,18 @@ function permissionFor(method, pathname) {
 }
 
 /** The parts of GitHub's API that the Worker uses. Returns [status, body]. */
-function handle(repo, reviews, method, pathname, params, body) {
+function handle(repo, reviews, method, pathname, params, body, earlier) {
   const { git, attempt } = repo;
   if (pathname === "/graphql") {
     const { variables, query } = body;
+    const refs = earlier(query.includes("query List(") ? "list" : "entry") ?? repo.refs();
     const target = (ref, read) => {
-      const oid = attempt("rev-parse", "--verify", "--quiet", ref);
+      const oid = refs.get(ref);
       return oid ? { target: { oid, ...read(oid) } } : null;
     };
     if (query.includes("query List(")) {
       const [, prefix, search = ""] = /refs\(refPrefix: "([^"]+)"(?:, query: "([^"]+)")?/.exec(query);
-      const branches = git("for-each-ref", "--format=%(refname)", prefix).split("\n").filter((ref) => ref && ref.slice(prefix.length).includes(search));
+      const branches = [...refs.keys()].filter((ref) => ref.startsWith(prefix) && ref.slice(prefix.length).includes(search));
       // Like GitHub, which can't compare branches listed under a longer prefix
       if (branches.length && prefix !== "refs/heads/" && query.includes("compare(")) {
         return [200, { errors: [{ message: "Something went wrong while executing your query." }] }];
@@ -170,11 +173,11 @@ function handle(repo, reviews, method, pathname, params, body) {
         })),
         drafts: { nodes: branches.map((ref) => ({
           name: ref.slice(prefix.length),
-          target: { oid: git("rev-parse", ref) },
+          target: { oid: refs.get(ref) },
           pulls: { nodes: reviews.pulls
             .filter((pull) => `refs/heads/${pull.head.ref}` === ref && pull.head.repo.full_name === "y0dev/portfolio" && (pull.state === "open" || pull.merged_at))
             .map((pull) => ({ state: pull.merged_at ? "MERGED" : "OPEN", headRefOid: reviews.view(pull).head.sha })) },
-          compare: { behindBy: Number(git("rev-list", "--count", `${variables.base}..${ref}`)) },
+          compare: { behindBy: Number(git("rev-list", "--count", `${variables.base}..${refs.get(ref)}`)) },
         })) },
       } } }];
     }
@@ -196,7 +199,9 @@ function handle(repo, reviews, method, pathname, params, body) {
       errors.push({ type: "NOT_FOUND", path: ["repository", side, "target", "file"], message: `Could not resolve file for path '${variables.path}'.` });
       return { file: null };
     };
-    const repository = { base: target(variables.base, read("base")), draft: target(variables.draft, read("draft")) };
+    // Asking for a commit itself is always up to date
+    const draft = variables.head ? { oid: variables.head, ...read("draft")(variables.head) } : target(variables.draft, read("draft"));
+    const repository = { base: target(variables.base, read("base")), draft };
     return [200, { data: { repository }, ...(errors.length && { errors }) }];
   }
 
@@ -274,6 +279,9 @@ export async function startFakes({ email = "me@example.com", simulateChecks = fa
   const repo = createRepository();
   const hooks = {};
   let reviews;
+  // How the branches were before each change, for hooks.lag
+  const history = [];
+  const earlier = (kind) => hooks.lag && history.find(({ until }) => until[kind] > Date.now())?.refs;
 
   const server = http.createServer(async (request, response) => {
     let body = "";
@@ -308,7 +316,11 @@ export async function startFakes({ email = "me@example.com", simulateChecks = fa
     try {
       const parsed = body ? JSON.parse(body) : undefined;
       hooks.before?.(request.method, pathname, parsed);
-      const [status, value, file] = handle(repo, reviews, request.method, decodeURIComponent(pathname), searchParams, parsed);
+      if (hooks.lag && request.method !== "GET" && pathname.includes("/git/refs")) {
+        const { list = 0, entry = 0 } = hooks.lag;
+        history.push({ until: { list: Date.now() + list, entry: Date.now() + entry }, refs: repo.refs() });
+      }
+      const [status, value, file] = handle(repo, reviews, request.method, decodeURIComponent(pathname), searchParams, parsed, earlier);
       if (file && request.headers.accept.includes("raw")) return response.writeHead(status).end(file);
       if (status === 204) return response.writeHead(204).end();
       send(status, value);
@@ -325,7 +337,11 @@ export async function startFakes({ email = "me@example.com", simulateChecks = fa
     reviews,
     requests,
     repo,
-    /** Set `before` to change something just before a request is handled. */
+    /**
+     * Set `before` to change something just before a request is handled. Set `lag` to
+     * { list, entry } to keep answering with the old branches for that many ms after a change,
+     * as GitHub sometimes does.
+     */
     hooks,
     close() {
       server.close();

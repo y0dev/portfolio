@@ -54,7 +54,8 @@ test("changes the type of a draft that was never published, with its images", as
   const { head } = (await save("articles", { text, images: [{ path, sha }] })).state.draft;
   await publish("articles", head);
 
-  assert.deepEqual(await move("articles", head, null), { status: 200, outcome: "moved" });
+  const result = await move("articles", head, null);
+  assert.deepEqual([result.status, result.outcome], [200, "moved"]);
   assert.equal(exists(ref("articles")), false);
   assert.equal(reviews.pulls[0].state, "closed");
   const { draft, base } = await open("notes");
@@ -175,7 +176,8 @@ test("gives a draft another address, with its images", async () => {
   const { head } = (await save("articles", { text, images: [{ path, sha }] })).state.draft;
   await publish("articles", head);
 
-  assert.deepEqual(await rename(head, "better-name"), { status: 200, outcome: "moved" });
+  const result = await rename(head, "better-name");
+  assert.deepEqual([result.status, result.outcome], [200, "moved"]);
   assert.deepEqual(drafts(), ["articles/better-name"]);
   assert.equal(reviews.pulls[0].state, "closed");
   assert.equal(repo.git("rev-parse", "master"), empty);

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EntryEditor from "./Editor";
 import NewEntry from "./NewEntry";
 import { getContent, signOut } from "./api";
-import { readEntries } from "./entries";
-import type { Content, Entry, Folder } from "./types";
+import { applyChange, readEntries } from "./entries";
+import type { Content, Entry, EntryState, Folder } from "./types";
 import { BUTTON, FOCUS, INPUT, LINK, PRIMARY } from "./ui";
 
 type Load = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; content: Content };
@@ -15,6 +15,8 @@ const FILTERS: [Filter, string, (entry: Entry) => boolean][] = [
   ["notes", "Notes", (entry) => entry.folder === "notes"],
   ["drafts", "Drafts", (entry) => entry.draft],
 ];
+/** How long GitHub's answers may still be from before a change made here */
+const LATE_MS = 60_000;
 const LEAVE = "Leave without saving? Your changes will be lost.";
 
 /** The selected page from the address, asking first if that would lose changes. */
@@ -80,10 +82,35 @@ function Dashboard({ initial }: { initial: Content }) {
   const page = usePage(useCallback(() => dirty.current, []));
   const entries = useMemo(() => readEntries(content), [content]);
 
+  /** Changes made here a moment ago. They count more than what GitHub still says about these entries. */
+  const recent = useRef(new Map<string, { state: EntryState | null; at: number }>());
   const refresh = useCallback(() => {
     setRefreshError("");
-    getContent().then(setContent, (error: Error) => setRefreshError(error.message));
+    const started = Date.now();
+    getContent().then(
+      (latest) => {
+        for (const [id, { state, at }] of recent.current) {
+          if (at < started - LATE_MS) recent.current.delete(id);
+          else latest = applyChange(latest, id, state);
+        }
+        setContent(latest);
+      },
+      (error: Error) => setRefreshError(error.message),
+    );
   }, []);
+  const update = (changes: Record<string, EntryState | null>) => {
+    for (const [id, state] of Object.entries(changes)) {
+      // Last in the map, so that it is applied last too
+      recent.current.delete(id);
+      recent.current.set(id, { state, at: Date.now() });
+      setContent((current) => applyChange(current, id, state));
+    }
+    refresh();
+  };
+  const latestOf = (id: string) => {
+    const change = recent.current.get(id);
+    return change && change.at > Date.now() - LATE_MS ? change.state : null;
+  };
 
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = FILTERS.find(([value]) => value === filter)![2];
@@ -149,17 +176,18 @@ function Dashboard({ initial }: { initial: Content }) {
             }}
           />
         ) : folder && name ? (
-          <EntryEditor key={`${page} ${reloads}`} folder={folder as Folder} name={name} content={content} created={created[page]} onDirty={onDirty} onSaved={refresh}
-            onMoved={(moved, source) => {
+          <EntryEditor key={`${page} ${reloads}`} folder={folder as Folder} name={name} content={content} created={created[page]} latest={() => latestOf(page)} onDirty={onDirty}
+            onSaved={(state) => update({ [page]: state })}
+            onMoved={(moved, { source, state }) => {
               dirty.current = false;
               setCreated(({ [page]: _, ...others }) => (source === undefined ? others : { ...others, [moved]: source }));
-              if (source === undefined) refresh();
+              if (state) update({ [page]: null, [moved]: state });
               location.hash = `#/${moved}`;
             }}
-            onDeleted={(left) => {
+            onDeleted={(left, state) => {
               dirty.current = false;
               setCreated(({ [page]: _, ...others }) => others);
-              refresh();
+              update({ [page]: state });
               if (left) setReloads((count) => count + 1);
               else location.hash = "#/";
             }}
