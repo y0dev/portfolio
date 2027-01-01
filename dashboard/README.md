@@ -42,7 +42,7 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 - A save changes only the edited values and leaves the rest of the file as it was. Saving without edits commits nothing.
 - If the draft or the published file changed on GitHub since you opened it, nothing is overwritten. The dashboard shows the differences and lets you choose.
 - New images go to `public/assets/images/<folder>/<slug>/`. JPEG photos are drawn again before upload, which removes hidden data such as location and limits them to 2000 pixels.
-- To delete a draft, delete its branch on GitHub.
+- **Delete draft** or **Discard draft** deletes its branch, which also closes its pull request. The dashboard warns first, and refuses if the draft changed since you opened it.
 
 ## Publishing
 
@@ -53,6 +53,7 @@ This runs the real Worker, but `dev/fakes.mjs` stands in for GitHub and Cloudfla
 
 - Merge commits, squash merges and deleted branches all work. The next edit starts from the published version.
 - To withdraw an entry, close its pull request on GitHub. The draft stays.
+- **Delete article** or **Delete note** opens a pull request that deletes the published file, on the same kind of branch as a draft. The page stays online until you merge it, and **Keep this article** cancels it. A draft has to be discarded first. Images stay in the repository, because other entries may use them.
 - `worker/reviews.ts` looks for the checks named `build` and `Workers Builds: portfolio`. Change them there if you rename either.
 
 ## Setting it up for real

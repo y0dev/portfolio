@@ -24,9 +24,10 @@ interface Props {
 
 /** From a saved draft to the live page: the pull request, its checks, and the release. */
 export default function Publishing({ folder, name, state, initialBuild, siteUrl, blocked, busy, publishing, onPublish, onUpdate }: Props) {
-  const { review, draft } = state;
+  const { review, draft, removal, base } = state;
+  const deletes = removal !== null || (review?.state === "merged" && !base.file);
   // A build belongs to one version. After a save or a merge, the old result says nothing.
-  const version = `${review?.number} ${review?.state} ${draft?.head}`;
+  const version = `${review?.number} ${review?.state} ${(draft ?? removal)?.head}`;
   const [latest, setLatest] = useState({ version, build: initialBuild });
   const [problem, setProblem] = useState("");
   const [polls, setPolls] = useState(0);
@@ -45,7 +46,7 @@ export default function Publishing({ folder, name, state, initialBuild, siteUrl,
       try {
         const { build: nextBuild, ...next } = await getEntry(folder, name);
         if (!current) return;
-        setLatest({ version: `${next.review?.number} ${next.review?.state} ${next.draft?.head}`, build: nextBuild });
+        setLatest({ version: `${next.review?.number} ${next.review?.state} ${(next.draft ?? next.removal)?.head}`, build: nextBuild });
         setProblem("");
         update.current(next);
       } catch (error) {
@@ -80,7 +81,9 @@ export default function Publishing({ folder, name, state, initialBuild, siteUrl,
     return (
       <Status problem={problem} stopped={waiting && polls >= MAX_POLLS} checks={build?.state === "failed" ? build.checks : []}>
         {link}{" "}
-        {build?.state === "passed" ? (
+        {build?.state === "passed" && deletes ? (
+          "is merged, and the page is offline."
+        ) : build?.state === "passed" ? (
           <>is merged and live. <a className={LINK} href={new URL(page, siteUrl).href} target="_blank" rel="noreferrer">Open the live page</a></>
         ) : build?.state === "failed" ? (
           <strong className="text-red-700 dark:text-red-400">is merged, but its release failed. The log says why.</strong>
@@ -94,14 +97,14 @@ export default function Publishing({ folder, name, state, initialBuild, siteUrl,
     <Status problem={problem} stopped={polls >= MAX_POLLS} checks={build?.checks ?? []}>
       {link}{" "}
       {build?.state === "passed" ? (
-        "is ready. Review and merge it on GitHub."
+        deletes ? "is ready. Merging it on GitHub takes the page offline." : "is ready. Review and merge it on GitHub."
       ) : build?.state === "failed" ? (
         <strong className="text-red-700 dark:text-red-400">has a failed check.</strong>
       ) : (
         "is open. Checks are running…"
       )}{" "}
-      {build?.previewUrl && <a className={LINK} href={new URL(page, build.previewUrl).href} target="_blank" rel="noreferrer">Preview on the site</a>}
-      <span className="block text-xs text-dr-text-muted">Saving more changes updates it.</span>
+      {build?.previewUrl && !deletes && <a className={LINK} href={new URL(page, build.previewUrl).href} target="_blank" rel="noreferrer">Preview on the site</a>}
+      {!deletes && <span className="block text-xs text-dr-text-muted">Saving more changes updates it.</span>}
     </Status>
   );
 }

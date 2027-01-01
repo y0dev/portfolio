@@ -41,6 +41,10 @@ function createRepository() {
     const env = { GIT_INDEX_FILE: path.join(dir, `index-${Math.random()}`) };
     raw(["read-tree", base], { env });
     for (const { path: file, sha, content } of entries) {
+      if (sha === null) {
+        raw(["update-index", "--index-info"], { env, input: `0 ${"0".repeat(40)}\t${file}\n` });
+        continue;
+      }
       raw(["update-index", "--add", "--cacheinfo", `100644,${sha ?? store(content)},${file}`], { env });
     }
     return raw(["write-tree"], { env }).toString().trim();
@@ -242,6 +246,13 @@ function handle(repo, reviews, method, pathname, params, body) {
     git("update-ref", body.ref, body.sha);
     return [201, { ref: body.ref }];
   }
+  if (method === "DELETE" && (match = /^git\/(refs\/heads\/.+)$/.exec(route))) {
+    if (!attempt("rev-parse", "--verify", "--quiet", match[1])) return [422, { message: "Reference does not exist" }];
+    // Like GitHub, which closes the pull requests of a deleted branch
+    for (const pull of reviews.pulls) if (pull.state === "open" && `refs/heads/${pull.head.ref}` === match[1]) reviews.view(pull).state = "closed";
+    git("update-ref", "-d", match[1]);
+    return [204];
+  }
   if (method === "PATCH" && (match = /^git\/(refs\/heads\/.+)$/.exec(route))) {
     if (!body.force && attempt("merge-base", "--is-ancestor", match[1], body.sha) === null) {
       return [422, { message: "Update is not a fast forward" }];
@@ -297,6 +308,7 @@ export async function startFakes({ email = "me@example.com", simulateChecks = fa
       hooks.before?.(request.method, pathname, parsed);
       const [status, value, file] = handle(repo, reviews, request.method, decodeURIComponent(pathname), searchParams, parsed);
       if (file && request.headers.accept.includes("raw")) return response.writeHead(status).end(file);
+      if (status === 204) return response.writeHead(204).end();
       send(status, value);
     } catch (error) {
       send(500, { message: String(error.stderr ?? error) });
