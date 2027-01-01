@@ -12,3 +12,8 @@ image:
 
 
 ## Introduction
+
+A book released over 10 years ago and it still has relevance today. After finishing up this book where I leave a [reference](#reference) to in this article.
+ 
+## Reference 
+- [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
