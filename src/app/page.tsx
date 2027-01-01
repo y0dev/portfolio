@@ -164,8 +164,9 @@ export default function Home() {
               </p>
               
               {/* Enhanced Study Resources Links */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 {[
+                  { href: "https://learn.ligonier.org/", title: "Ligonier", subtitle: "R.C. Sproul's ministry" },
                   { href: "https://www.desiringgod.org", title: "Desiring God", subtitle: "John Piper's ministry" },
                   { href: "https://www.gty.org", title: "Grace To You", subtitle: "John MacArthur's teaching" },
                   { href: "https://www.truthforlife.org", title: "Truth For Life", subtitle: "Alistair Begg's ministry" },
@@ -200,21 +201,33 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                {["C/C++", "Rust", "React", "Node.js", "TypeScript", "Python"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="skill-tag px-3 py-1 rounded-full text-sm font-medium border"
-                    style={{
-                      background: "var(--dr-amber-pale)",
-                      color: "var(--dr-amber-deep)",
-                      borderColor: "oklch(85% 0.06 72)",
-                    }}
-                  >
-                    {skill}
-                  </span>
+              {/* Skills, five to a line where the column is wide enough */}
+              <dl className="space-y-4">
+                {[
+                  { group: "Languages", skills: ["C", "C++", "Python", "TypeScript", "Bash & Scripting"] },
+                  { group: "Embedded & Linux", skills: ["Embedded Systems", "Linux", "Linux Drivers", "FreeRTOS", "FPGA Platforms"] },
+                  { group: "Networking & Web", skills: ["Networking", "TCP/IP & UDP", "React", "Next.js"] },
+                ].map(({ group, skills }) => (
+                  <div key={group}>
+                    <dt className="mb-2 text-sm font-semibold text-gray-900 dark:text-white">{group}</dt>
+                    <dd className="flex flex-wrap gap-2">
+                      {skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="skill-tag px-2.5 py-1 rounded-full text-sm font-medium border whitespace-nowrap"
+                          style={{
+                            background: "var(--dr-amber-pale)",
+                            color: "var(--dr-amber-deep)",
+                            borderColor: "oklch(85% 0.06 72)",
+                          }}
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
             <div className="about-image relative">
