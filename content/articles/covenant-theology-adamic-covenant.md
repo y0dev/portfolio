@@ -19,6 +19,8 @@ Many Christians in America have viewed scripture through the lens of dispensatio
 
 ## Defining a Covenant
 
+A covenant is best defined by
+
 ## Adamic Covenant
 
 The Adamic Covenant is the covenant that generally not seen as a covenant because of the term covenant not being found in Genesis 1-3. Those of us that hold to an exegetical teaching of scripture should know that just because a term isn't in scripture does not mean that scripture does not teach it for example "Trinity" or "bible" terms that are not explicitly in scripture, but are found in Christian vocabulary. We have to do the homework of studying what a covenant is and see what in scripture meets that criteria.
