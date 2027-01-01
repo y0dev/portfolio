@@ -6,7 +6,7 @@ import type { Build, Review } from "./reviews.ts";
 
 const DEFAULT_API = "https://api.github.com";
 const ASSETS = "public/assets/";
-const DRAFTS = "refs/heads/content/";
+const DRAFTS = "content/";
 
 export type Folder = "articles" | "notes";
 
@@ -129,6 +129,8 @@ function readBlob(blob: { oid: string; isTruncated: boolean; text: string | null
   return { oid: blob.oid, text: blob.text };
 }
 
+// GitHub fails when `compare` is used on branches listed under a longer prefix than refs/heads/,
+// so this searches by name instead
 const LIST_QUERY = `
   query List($owner: String!, $repo: String!, $base: String!, $baseBranch: String!) {
     repository(owner: $owner, name: $repo) {
@@ -141,7 +143,7 @@ const LIST_QUERY = `
           }
         }
       }
-      drafts: refs(refPrefix: "${DRAFTS}", first: 100) {
+      drafts: refs(refPrefix: "refs/heads/", query: "${DRAFTS}", first: 100) {
         nodes {
           name
           target { oid }
@@ -180,19 +182,20 @@ export async function readContent(env: Env) {
   }
   const branches = (drafts?.nodes ?? []).filter(
     ({ name, target, compare, pulls }: any) =>
-      /^(articles|notes)\/[^/]+$/.test(name) &&
+      /^content\/(articles|notes)\/[^/]+$/.test(name) &&
       // Without commits of its own, a branch has been merged already. A squashed merge leaves
       // its commits behind, but then the merged pull request ends where the branch does.
       compare?.behindBy > 0 &&
       !pulls.nodes.some((pull: any) => pull.state === "MERGED" && pull.headRefOid === target.oid),
   );
+  const entryName = (ref: any): string => ref.name.slice(DRAFTS.length);
   return {
     commit: commit.oid as string,
     files,
     assets: assetsIn(await listFiles(env, token, commit.oid)),
-    drafts: branches.map((ref: any) => ref.name as string),
+    drafts: branches.map(entryName),
     /** Drafts with an open pull request */
-    inReview: branches.filter((ref: any) => ref.pulls.nodes.some((pull: any) => pull.state === "OPEN")).map((ref: any) => ref.name as string),
+    inReview: branches.filter((ref: any) => ref.pulls.nodes.some((pull: any) => pull.state === "OPEN")).map(entryName),
   };
 }
 
