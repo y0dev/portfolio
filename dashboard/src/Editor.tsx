@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { editEntry, openEntry } from "../../scripts/content/edit.mjs";
 import Conflict from "./Conflict";
+import DeleteDialog from "./DeleteDialog";
 import ImagePicker from "./ImagePicker";
 import type { PickedImage } from "./ImagePicker";
 import PreviewFrame from "./PreviewFrame";
 import Publishing from "./Publishing";
-import { getDraftImages, getEntry, publishDraft, saveDraft } from "./api";
+import Removal from "./Removal";
+import { discardDraft, getDraftImages, getEntry, publishDraft, removeEntry, saveDraft } from "./api";
 import { checkEntry, renderEntry } from "./entries";
 import type { Build, Content, EntryState, Folder, NewImage } from "./types";
 import { BUTTON, INPUT, LINK, PRIMARY } from "./ui";
@@ -58,6 +60,8 @@ interface EntryProps {
   created?: string;
   onDirty: (dirty: boolean) => void;
   onSaved: () => void;
+  /** Something was deleted. `left` says whether the entry still exists in some form. */
+  onDeleted: (left: boolean) => void;
 }
 
 /** Loads the latest version from GitHub before editing starts. */
@@ -86,6 +90,10 @@ export default function EntryEditor(props: EntryProps) {
     );
   }
   if (!loaded) return <p role="status" className="p-8 text-dr-text-muted">Loading the latest version…</p>;
+  const { state } = loaded;
+  if (state.removal || (!state.base.file && !state.draft && state.review?.state === "merged" && created === undefined)) {
+    return <Removal folder={folder} name={name} initial={state} siteUrl={props.content.siteUrl} onChange={props.onSaved} onKept={() => props.onDeleted(true)} />;
+  }
   const source = loaded.state.draft?.file.text ?? loaded.state.base.file?.text ?? created;
   if (source === undefined) return <p className="p-8">There is no entry called {folder}/{name}.</p>;
   return <Editor {...props} source={source} initial={loaded.state} draftImages={loaded.images} />;
@@ -97,7 +105,7 @@ interface EditorProps extends EntryProps {
   draftImages: Record<string, string>;
 }
 
-function Editor({ folder, name, content, source: opened, initial, draftImages, onDirty, onSaved }: EditorProps) {
+function Editor({ folder, name, content, source: opened, initial, draftImages, onDirty, onSaved, onDeleted }: EditorProps) {
   // `source` is the file the form's changes are applied to. Without fields, it is edited directly.
   const [source, setSource] = useState(opened);
   const [fields, setFields] = useState(() => readFields(opened));
@@ -114,6 +122,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const [status, setStatus] = useState<{ kind: "idle" | "saving" | "publishing" | "saved" | "error"; message?: string }>({ kind: "idle" });
   const [pane, setPane] = useState<"write" | "preview">("write");
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [deleting, setDeleting] = useState(false);
   const [picker, setPicker] = useState<"cover" | "body" | null>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
 
@@ -213,6 +222,20 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     }
   }
 
+  async function remove() {
+    const result = state.draft
+      ? await discardDraft(folder, name, state.draft.head)
+      : await removeEntry(folder, name, state.base.file!.oid);
+    if (result.outcome === "conflict") {
+      // It isn't what the warning was about anymore, so show what changed instead
+      setDeleting(false);
+      setState(result.state);
+      setConflict(result.reason);
+      return;
+    }
+    onDeleted(result.outcome === "open" || state.base.file !== null);
+  }
+
   function resolve(keepMine: boolean) {
     if (!keepMine) {
       load(conflict === "draft" ? (state.draft?.file.text ?? text) : (state.base.file?.text ?? text));
@@ -247,6 +270,8 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
 
   const busy = status.kind === "saving" || status.kind === "publishing";
   const path = `content/${folder}/${name}.md`;
+  const kind = folder === "notes" ? "note" : "article";
+  const deleteLabel = state.draft ? (state.base.file ? "Discard draft" : "Delete draft") : state.base.file ? `Delete ${kind}` : "";
   if (conflict) {
     const theirs = conflict === "draft" ? state.draft?.file.text : state.base.file?.text;
     return <Conflict reason={conflict} theirs={theirs ?? null} mine={text} onKeepMine={() => resolve(true)} onUseTheirs={() => resolve(false)} />;
@@ -272,6 +297,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
             <button className={BUTTON} aria-pressed={pane === "preview"} onClick={() => setPane("preview")}>Preview</button>
           </span>
           <button className={BUTTON} onClick={() => setDark(!dark)}>{dark ? "Preview light theme" : "Preview dark theme"}</button>
+          {deleteLabel && <button className={`${BUTTON} text-red-700 dark:text-red-400`} disabled={busy} onClick={() => setDeleting(true)}>{deleteLabel}</button>}
           <span role="status" className="ml-auto text-sm text-dr-text-muted">
             {status.kind === "saving" ? "Saving…" : status.kind === "saved" && !dirty ? status.message : dirty ? "Not saved" : state.draft ? (state.review ? "In review" : "Draft") : "Published"}
           </span>
@@ -345,6 +371,23 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
           {article ? <PreviewFrame article={article} siteUrl={content.siteUrl} dark={dark} images={local} /> : <p className="p-4 text-sm">The preview needs a readable file. See what to fix.</p>}
         </div>
       </div>
+
+      {deleting && (
+        <DeleteDialog title={`${deleteLabel}?`} confirm={deleteLabel} onConfirm={remove} onClose={() => setDeleting(false)}>
+          <p className="font-semibold">{(fields ? fields.title : "") || name}</p>
+          {state.draft && !state.base.file && (
+            <p><strong>This can't be undone.</strong> This {kind} was never published, so the draft is the only copy.{state.draft.images.length > 0 && " The images you uploaded for it are deleted too."}</p>
+          )}
+          {state.draft && state.base.file && (
+            <p><strong>This can't be undone.</strong> Every change since the published version is lost. The published {kind} stays online. To delete that as well, choose Delete {kind} afterwards.</p>
+          )}
+          {!state.draft && (
+            <p>This opens a pull request on GitHub. The {kind} stays online until you merge it. After that, its page is gone and links to it stop working. Images you uploaded for it stay in the repository.</p>
+          )}
+          {state.draft && state.review?.state === "open" && <p>Pull request #{state.review.number} will be closed.</p>}
+          {dirty && <p>You also have unsaved changes here, which will be lost.</p>}
+        </DeleteDialog>
+      )}
 
       {picker && (
         <ImagePicker

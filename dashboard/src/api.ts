@@ -56,6 +56,20 @@ export const publishDraft = (folder: Folder, name: string, head: string): Promis
     [409],
   );
 
+const postJson = (path: string, body: object) =>
+  call(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, [409]);
+
+/** Deletes the draft, or the plan to delete the entry, if it is still at this commit. */
+export const discardDraft = (
+  folder: Folder,
+  name: string,
+  head: string,
+): Promise<{ outcome: "discarded" } | { outcome: "conflict"; reason: "draft"; state: EntryState }> => postJson("/api/discard", { folder, name, head });
+
+/** Opens a pull request that deletes the published entry. */
+export const removeEntry = (folder: Folder, name: string, baseOid: string): Promise<PublishResult> =>
+  postJson("/api/remove", { folder, name, baseOid });
+
 interface Draft {
   folder: Folder;
   name: string;

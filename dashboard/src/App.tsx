@@ -72,6 +72,7 @@ function Dashboard({ initial }: { initial: Content }) {
   const [search, setSearch] = useState("");
   const [created, setCreated] = useState<Record<string, string>>({});
   const [refreshError, setRefreshError] = useState("");
+  const [reloads, setReloads] = useState(0);
   const dirty = useRef(false);
   const onDirty = useCallback((value: boolean) => {
     dirty.current = value;
@@ -148,7 +149,15 @@ function Dashboard({ initial }: { initial: Content }) {
             }}
           />
         ) : folder && name ? (
-          <EntryEditor key={page} folder={folder as Folder} name={name} content={content} created={created[page]} onDirty={onDirty} onSaved={refresh} />
+          <EntryEditor key={`${page} ${reloads}`} folder={folder as Folder} name={name} content={content} created={created[page]} onDirty={onDirty} onSaved={refresh}
+            onDeleted={(left) => {
+              dirty.current = false;
+              setCreated(({ [page]: _, ...others }) => others);
+              refresh();
+              if (left) setReloads((count) => count + 1);
+              else location.hash = "#/";
+            }}
+          />
         ) : (
           <p className="m-auto p-8 text-dr-text-muted">
             {page ? `There is no page called ${page}.` : "Choose an article or note, or start a new one."}
@@ -171,6 +180,7 @@ function EntryRow({ entry, selected }: { entry: Entry; selected: boolean }) {
         <span className="mt-1 block text-xs text-dr-text-muted">
           {entry.folder === "notes" ? "Note" : "Article"} · {entry.published ? (entry.date ?? "no date") : "not published"}
           {entry.draft && <strong className="text-[var(--dr-amber-deep)]"> · {entry.inReview ? "In review" : "Draft"}</strong>}
+          {entry.removal && <strong className="text-red-700 dark:text-red-400"> · Waiting to be deleted</strong>}
           {entry.problems > 0 && <strong className="text-red-700 dark:text-red-400"> · {entry.problems} to fix</strong>}
         </span>
       </a>
