@@ -37,6 +37,7 @@ const page = (error: string) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23e5a545'/%3E%3Cpath%20d='M7%2025l1.5-6L20%207.5l4.5%204.5L13%2023.5z'%20fill='%231c1710'/%3E%3Cpath%20d='M17.5%2010l4.5%204.5'%20stroke='%23e5a545'%20stroke-width='1.6'/%3E%3C/svg%3E">
 <title>Sign in · Content dashboard</title>
 <style>
   :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
@@ -59,7 +60,7 @@ const page = (error: string) => `<!doctype html>
 </body>
 </html>`;
 
-export const LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+export const LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 function loginPage(status = 200, error = "") {
   return new Response(page(error), {
