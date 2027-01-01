@@ -78,6 +78,15 @@ test("shows nothing but the sign-in page without a session", async () => {
   assert.deepEqual(fakes.requests, []);
 });
 
+test("shows the same icon before and after signing in", async () => {
+  const icon = (html) => /<link rel="icon" href="(data:image[^"]+)"/.exec(html)?.[1];
+  const page = await send("/login");
+  assert.ok(icon(page.text));
+  assert.equal(icon(page.text), icon(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8")));
+  // Without this, the browser would block it
+  assert.match(page.headers["content-security-policy"], /img-src data:/);
+});
+
 test("signs in, works, and signs out", async () => {
   const page = await send("/login");
   assert.match(page.text, /type="password"/);
