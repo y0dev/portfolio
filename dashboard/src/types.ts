@@ -21,6 +21,8 @@ export interface Content {
   drafts: string[];
   /** What those drafts say now */
   draftFiles: ContentFile[];
+  /** Published entries that are waiting to be deleted. They have no draft. */
+  removals: string[];
   /** The drafts with an open pull request */
   inReview: string[];
 }
@@ -34,6 +36,7 @@ export interface EntryState {
     baseOid: string | null;
     images: { path: string }[];
   } | null;
+  removal: { head: string } | null;
   review: { number: number; url: string; state: "open" | "merged" } | null;
 }
 
@@ -56,6 +59,7 @@ export interface Entry {
   tags: string[];
   problems: number;
   draft: boolean;
+  removal: boolean;
   inReview: boolean;
   published: boolean;
 }

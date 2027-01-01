@@ -18,7 +18,7 @@ function summary(data: any, name: string) {
  * One row per entry, newest first. Entries that only exist as a draft come before them.
  * A draft's title, date and tags are shown instead of the published ones.
  */
-export function readEntries({ files, assets, drafts, draftFiles, inReview }: Content): Entry[] {
+export function readEntries({ files, assets, drafts, draftFiles, removals, inReview }: Content): Entry[] {
   const names = new Set(assets);
   const hasDraft = new Set(drafts);
   const draftData = new Map(draftFiles.map((file) => [`${file.folder}/${file.name}`, parseFile(file.text).data]));
@@ -32,6 +32,7 @@ export function readEntries({ files, assets, drafts, draftFiles, inReview }: Con
       ...summary(draftData.get(`${folder}/${name}`) ?? data, name),
       problems: errors.length,
       draft: hasDraft.has(`${folder}/${name}`),
+      removal: removals.includes(`${folder}/${name}`),
       inReview: inReview.includes(`${folder}/${name}`),
       published: true,
     };
@@ -40,7 +41,7 @@ export function readEntries({ files, assets, drafts, draftFiles, inReview }: Con
     .filter((id) => !published.has(id))
     .map((id): Entry => {
       const [folder, name] = id.split("/") as [Folder, string];
-      return { folder, name, ...summary(draftData.get(id), name), time: Infinity, problems: 0, draft: true, inReview: inReview.includes(id), published: false };
+      return { folder, name, ...summary(draftData.get(id), name), time: Infinity, problems: 0, draft: true, removal: false, inReview: inReview.includes(id), published: false };
     });
   return [...unpublished, ...rows].sort(
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),

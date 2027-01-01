@@ -12,6 +12,8 @@ before(async () => {
   ({ fakes, call } = await setup());
   repo = fakes.repo;
   token = await fakes.signIn();
+  // Not a real entry: those can be deleted
+  repo.push("master", { [NOTE_FILE]: newNote(NOTE.name) });
   console.warn = console.error = () => {};
 });
 after(() => fakes.close());
@@ -39,9 +41,9 @@ const newNote = (name, overrides = {}) =>
   );
 const upload = async () => (await (await post("/api/image", PNG)).json()).sha;
 
-const NOTE = { folder: "notes", name: "docker_net_app_notes" };
-const NOTE_FILE = "content/notes/docker_net_app_notes.md";
-const NOTE_REF = "refs/heads/content/notes/docker_net_app_notes";
+const NOTE = { folder: "notes", name: "sample-note" };
+const NOTE_FILE = "content/notes/sample-note.md";
+const NOTE_REF = "refs/heads/content/notes/sample-note";
 
 test("saves an edit to its own branch and leaves master alone", async () => {
   const master = repo.git("rev-parse", "master");
@@ -59,7 +61,7 @@ test("saves an edit to its own branch and leaves master alone", async () => {
   assert.equal(second.outcome, "saved");
   assert.equal(repo.git("rev-list", "--count", `master..${NOTE_REF}`), "2");
   const { drafts } = await (await call("/api/content", { token })).json();
-  assert.deepEqual(drafts, ["notes/docker_net_app_notes"]);
+  assert.deepEqual(drafts, ["notes/sample-note"]);
 });
 
 test("lists drafts with their own title, date and tags", async () => {
@@ -70,7 +72,7 @@ test("lists drafts with their own title, date and tags", async () => {
   repo.git("update-ref", "refs/heads/content/notes/no-file", NOTE_REF);
 
   const content = await (await call("/api/content", { token })).json();
-  assert.deepEqual(content.draftFiles.map((file) => file.name).sort(), ["brand-new", "docker_net_app_notes"]);
+  assert.deepEqual(content.draftFiles.map((file) => file.name).sort(), ["brand-new", "sample-note"]);
   const row = (name) => readEntries(content).find((entry) => entry.name === name);
   assert.deepEqual([row("brand-new").title, row("brand-new").tags, row("brand-new").published], ["Covenants: part 1", ["Theology"], false]);
   assert.deepEqual([row(NOTE.name).title, row(NOTE.name).tags, row(NOTE.name).published], ["Changed title", ["Changed"], true]);
@@ -93,7 +95,7 @@ test("other query errors are still reported, in a form that Cloudflare passes on
     return String(url).endsWith("/graphql") ? Response.json({ ...(await reply.json()), errors }) : reply;
   };
   try {
-    const response = await call("/api/entry?folder=notes&name=docker_net_app_notes", { token });
+    const response = await call("/api/entry?folder=notes&name=sample-note", { token });
     assert.equal(response.status, 500);
     assert.ok(!(await response.text()).includes("secret detail"));
   } finally {
@@ -151,7 +153,7 @@ test("doesn't overwrite a draft that changed elsewhere", async () => {
   const { base } = await open(NOTE.folder, NOTE.name);
   const first = await save({ ...NOTE, text: `${base.file.text}1\n`, baseOid: base.file.oid });
   const theirs = `${base.file.text}theirs\n`;
-  const head = repo.push("content/notes/docker_net_app_notes", { [NOTE_FILE]: theirs });
+  const head = repo.push("content/notes/sample-note", { [NOTE_FILE]: theirs });
   const mine = { ...NOTE, text: `${base.file.text}2\n`, baseOid: base.file.oid };
   for (const seen of [first.state.draft.head, null]) {
     const result = await save({ ...mine, head: seen });
@@ -171,7 +173,7 @@ test("doesn't overwrite a change made during the save", async () => {
     if (!path.endsWith("/git/refs")) return;
     fakes.hooks.before = undefined;
     repo.git("update-ref", NOTE_REF, "master");
-    repo.push("content/notes/docker_net_app_notes", { [NOTE_FILE]: theirs });
+    repo.push("content/notes/sample-note", { [NOTE_FILE]: theirs });
   };
   let result = await save(mine);
   assert.deepEqual([result.status, result.reason], [409, "draft"]);
@@ -181,7 +183,7 @@ test("doesn't overwrite a change made during the save", async () => {
   fakes.hooks.before = (method) => {
     if (method !== "PATCH") return;
     fakes.hooks.before = undefined;
-    repo.push("content/notes/docker_net_app_notes", { [NOTE_FILE]: `${theirs}again\n` });
+    repo.push("content/notes/sample-note", { [NOTE_FILE]: `${theirs}again\n` });
   };
   result = await save({ ...mine, head: result.state.draft.head });
   assert.deepEqual([result.status, result.reason], [409, "draft"]);
@@ -190,7 +192,7 @@ test("doesn't overwrite a change made during the save", async () => {
 
 test("a draft catches up when the published file changed after it began", async () => {
   const { base } = await open(NOTE.folder, NOTE.name);
-  const path = "images/notes/docker_net_app_notes/a.png";
+  const path = "images/notes/sample-note/a.png";
   const start = { ...NOTE, text: `${base.file.text}draft\n`, baseOid: base.file.oid };
   const first = await save({ ...start, images: [{ path, sha: await upload() }] });
   repo.push("master", { [NOTE_FILE]: `${base.file.text}published\n`, "public/other.txt": "other" });

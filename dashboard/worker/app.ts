@@ -1,5 +1,5 @@
 import { FOLDERS, SLUG, parseFile } from "../../scripts/content/core.mjs";
-import { GitHubError, publishDraft, readContent, readEntry, readImage, saveDraft, storeImage } from "./github.ts";
+import { GitHubError, discardDraft, publishDraft, readContent, readEntry, readImage, removeEntry, saveDraft, storeImage } from "./github.ts";
 import type { Draft, Folder } from "./github.ts";
 import { MAX_IMAGE_BYTES, contentType, imageType, isImagePath, isNewImagePath, toBase64 } from "./images.ts";
 import type { Env } from "./env.ts";
@@ -138,6 +138,7 @@ async function readJson(request: Request): Promise<any> {
 async function postDraft(request: Request, env: Env) {
   const result = await saveDraft(env, checkDraft(await readJson(request)));
   if (result.outcome === "image-exists") return json({ error: `There already is an image called ${result.path}` }, 409);
+  if (result.outcome === "removing") return json({ error: "This entry is waiting to be deleted. Open it again and choose to keep it first." }, 409);
   return json(result, result.outcome === "conflict" ? 409 : 200);
 }
 
@@ -147,6 +148,22 @@ async function postPublish(request: Request, env: Env) {
   if (!isId(input.head)) throw new RequestError(400, "The version isn't valid");
   const result = await publishDraft(env, folder, name, input.head);
   if (result.outcome === "invalid") return json({ error: `Fix this first: ${result.errors.join("; ")}` }, 422);
+  return json(result, result.outcome === "conflict" ? 409 : 200);
+}
+
+async function postDiscard(request: Request, env: Env) {
+  const input = await readJson(request);
+  const { folder, name } = checkEntry(input.folder, input.name);
+  if (!isId(input.head)) throw new RequestError(400, "The version isn't valid");
+  const result = await discardDraft(env, folder, name, input.head);
+  return json(result, result.outcome === "conflict" ? 409 : 200);
+}
+
+async function postRemove(request: Request, env: Env) {
+  const input = await readJson(request);
+  const { folder, name } = checkEntry(input.folder, input.name);
+  if (!isId(input.baseOid)) throw new RequestError(400, "The version isn't valid");
+  const result = await removeEntry(env, folder, name, input.baseOid);
   return json(result, result.outcome === "conflict" ? 409 : 200);
 }
 
@@ -179,6 +196,8 @@ async function route<E extends Env>(request: Request, env: E, authenticate: Auth
   const action = `${request.method} ${url.pathname}`;
   if (action === "POST /api/draft") return write(request, env, access.email, postDraft);
   if (action === "POST /api/publish") return write(request, env, access.email, postPublish);
+  if (action === "POST /api/discard") return write(request, env, access.email, postDiscard);
+  if (action === "POST /api/remove") return write(request, env, access.email, postRemove);
   if (action === "POST /api/image") return write(request, env, access.email, postImage);
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
 
