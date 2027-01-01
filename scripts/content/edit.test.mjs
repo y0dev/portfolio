@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import { FOLDERS, validateEntry } from "./core.mjs";
-import { createEntry, editEntry, openEntry } from "./edit.mjs";
+import { changeType, createEntry, editEntry, openEntry } from "./edit.mjs";
 
 const root = new URL("../../", import.meta.url);
 const files = Object.keys(FOLDERS).flatMap((folder) =>
@@ -41,6 +41,18 @@ function changedLines(before, after) {
   const b = after.split("\n");
   return [a.filter((line) => !b.includes(line)), b.filter((line) => !a.includes(line))];
 }
+
+test("changing the type of any existing file changes only that line, and back again nothing", () => {
+  for (const { folder, filename, source } of files) {
+    const [other, type] = Object.entries(FOLDERS).find(([name]) => name !== folder);
+    const changed = changeType(source, type);
+    const [removed, added] = changedLines(source, changed);
+    assert.deepEqual([removed.length, added.map((line) => line.trim())], [1, [`type: ${type}`]], filename);
+    assert.deepEqual(validateEntry(changed, { folder: other, filename, assetExists: () => true }).errors, [], filename);
+    assert.equal(changeType(changed, FOLDERS[folder]), source, filename);
+  }
+  assert.throws(() => changeType(SAMPLE, "page"), /unknown type/);
+});
 
 test("saving any existing file without edits returns it unchanged", () => {
   assert.ok(files.length > 0);

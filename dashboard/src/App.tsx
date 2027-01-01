@@ -150,6 +150,13 @@ function Dashboard({ initial }: { initial: Content }) {
           />
         ) : folder && name ? (
           <EntryEditor key={`${page} ${reloads}`} folder={folder as Folder} name={name} content={content} created={created[page]} onDirty={onDirty} onSaved={refresh}
+            onMoved={(source) => {
+              const moved = `${folder === "notes" ? "articles" : "notes"}/${name}`;
+              dirty.current = false;
+              setCreated(({ [page]: _, ...others }) => (source === undefined ? others : { ...others, [moved]: source }));
+              if (source === undefined) refresh();
+              location.hash = `#/${moved}`;
+            }}
             onDeleted={(left) => {
               dirty.current = false;
               setCreated(({ [page]: _, ...others }) => others);
@@ -178,7 +185,7 @@ function EntryRow({ entry, selected }: { entry: Entry; selected: boolean }) {
       >
         <span className="block font-medium leading-snug">{entry.title}</span>
         <span className="mt-1 block text-xs text-dr-text-muted">
-          {entry.folder === "notes" ? "Note" : "Article"} · {entry.published ? (entry.date ?? "no date") : "not published"}
+          {entry.folder === "notes" ? "Note" : "Article"} · {entry.moved ? `published as ${entry.folder === "notes" ? "an article" : "a note"}` : entry.published ? (entry.date ?? "no date") : "not published"}
           {entry.draft && <strong className="text-[var(--dr-amber-deep)]"> · {entry.inReview ? "In review" : "Draft"}</strong>}
           {entry.removal && <strong className="text-red-700 dark:text-red-400"> · Waiting to be deleted</strong>}
           {entry.problems > 0 && <strong className="text-red-700 dark:text-red-400"> · {entry.problems} to fix</strong>}

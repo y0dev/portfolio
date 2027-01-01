@@ -3,7 +3,7 @@ import { slugifyTitle } from "../../scripts/content/core.mjs";
 import { toDataUrl } from "./api";
 import { contentImages, describeImage } from "./images";
 import type { Folder, NewImage } from "./types";
-import { BUTTON, INPUT, PRIMARY } from "./ui";
+import { BUTTON, FOCUS, INPUT, PRIMARY } from "./ui";
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -107,7 +107,8 @@ export default function ImagePicker({ purpose, folder, name, assets, texts, site
               onChange={(event) => setSearch(event.target.value)} className={`${INPUT} sm:w-64`} />
             <label className="text-sm">
               <span className="mr-2">Upload a new one</span>
-              <input type="file" accept={Object.keys(TYPES).join()} className="text-sm"
+              <input type="file" accept={Object.keys(TYPES).join()}
+                className={`cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[var(--dr-amber)] file:px-4 file:py-1.5 file:text-sm file:font-semibold file:text-[oklch(17%_0.01_72)] hover:file:brightness-110 ${FOCUS}`}
                 onChange={(event) => void upload(event.target.files?.[0])} />
             </label>
           </div>

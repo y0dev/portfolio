@@ -49,9 +49,19 @@ ${toLF(body).trim()}
  * @param {string} source
  * @param {object} changes New values for any EDITABLE field, and `body`. `style: null` removes the style.
  */
-export function editEntry(source, { body, ...fields }) {
+export function editEntry(source, changes) {
+  return applyChanges(source, changes, EDITABLE);
+}
+
+/** The text for the same entry in the other folder. The file has to move along with it. */
+export function changeType(source, type) {
+  if (!Object.values(FOLDERS).includes(type)) throw new Error(`unknown type "${type}"`);
+  return applyChanges(source, { type }, ["type"]);
+}
+
+function applyChanges(source, { body, ...fields }, editable) {
   for (const key of Object.keys(fields)) {
-    if (!EDITABLE.includes(key)) throw new Error(`"${key}" can't be changed here`);
+    if (!editable.includes(key)) throw new Error(`"${key}" can't be changed here`);
     if (isMissing(fields[key]) && key !== "style") throw new Error(`"${key}" can't be removed`);
   }
 
@@ -99,7 +109,9 @@ export function editEntry(source, { body, ...fields }) {
         ? quoteList(value)
         : typeof value === "object"
           ? `{ name: ${quote(value.name)}, alt: ${quote(value.alt)} }`
-          : quote(value);
+          : key === "type"
+            ? value
+            : quote(value);
       if (pair?.value?.range) replaceValue(pair.value, text);
       else if (!pair) additions.push(`${key}: ${text}`);
       else throw new Error(`"${key}" is empty in the file: edit it on GitHub`);
