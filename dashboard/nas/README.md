@@ -99,8 +99,8 @@ You can also open the dashboard at the NAS's own address. **That connection isn'
 ## Keeping it running
 
 - **Update:** `git pull`, then `docker compose up -d --build`. This also gets security fixes for the dashboard. Add `--pull always` to `docker compose build` now and then to update Node too.
-- **Change the password:** repeat the `set-password` command, replace the line in `settings.env`, and run `docker compose up -d`.
-- **Signed out:** you stay signed in for 12 hours, or until the container restarts. If this happens while you're writing, sign in again in another tab and then save.
+- **Change the password:** repeat the `set-password` command, replace the line in `settings.env`, and run `docker compose up -d`. This also signs out every browser, for example after losing a laptop.
+- **Signed out:** you stay signed in for 7 days, also when you rebuild or restart the container. If this happens while you're writing, sign in again in another tab and then save.
 - **Stop it:** `docker compose down`.
 - **If the NAS or the key may be compromised,** delete the key in the GitHub App's settings and create a new one. Someone with the key could change unprotected branches, and merge a pull request into `master` once its checks pass.
 

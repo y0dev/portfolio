@@ -1,11 +1,10 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 // Password sign-in for running the dashboard on your own machine. The Cloudflare version
 // doesn't contain any of this: there, Cloudflare Access handles sign-in.
 
 const COOKIE = "dashboard_session";
-const SESSION_MS = 12 * 60 * 60_000;
-const MAX_SESSIONS = 20;
+const SESSION_MS = 7 * 24 * 60 * 60_000;
 export const MIN_PASSWORD = 12;
 const COST = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 
@@ -69,21 +68,27 @@ function loginPage(status = 200, error = "") {
   });
 }
 
-export function createSignIn(passwordHash: string, now = Date.now) {
+/**
+ * `secret` is something only this server knows and keeps across restarts. Cookies are signed with
+ * it, so nothing has to be stored to recognize them after a restart or an update. The password is
+ * part of the key: changing it signs out every browser.
+ */
+export function createSignIn(passwordHash: string, secret: string, now = Date.now) {
   const [, salt, expected] = passwordHash.split(".").map((part) => Buffer.from(part, "hex"));
-  // Only digests are kept, in memory: a restart signs everyone out
-  const sessions = new Map<string, number>();
+  const key = createHmac("sha256", secret).update(`dashboard session ${passwordHash}`).digest();
+  const sign = (text: string) => createHmac("sha256", key).update(text).digest("base64url");
+  // Cookies that were signed out, until they expire. A restart forgets these, but by then the
+  // browser has dropped the cookie.
+  const signedOut = new Map<string, number>();
   // One limit for everybody, because every request comes through the same tunnel
   const mayTry = createLimiter(5, 60_000, now);
-  const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
   function sessionOf(request: Request) {
     const token = request.headers.get("Cookie")?.split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-    if (!token) return null;
-    const id = digest(token);
-    if ((sessions.get(id) ?? 0) > now()) return id;
-    sessions.delete(id);
-    return null;
+    // When it expires, a random part that makes each one different, and the signature
+    const [, text, expires, signature] = /^((\d{1,15})\.[\w-]{22})\.([\w-]{43})$/.exec(token ?? "") ?? [];
+    if (!text || !timingSafeEqual(Buffer.from(signature), Buffer.from(sign(text)))) return null;
+    return Number(expires) > now() && !signedOut.has(text) ? { id: text, expires: Number(expires) } : null;
   }
 
   const cookie = (value: string, seconds: number) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
@@ -103,8 +108,9 @@ export function createSignIn(passwordHash: string, now = Date.now) {
         return loginPage(403, "Open this page directly in your browser and try again.");
       }
       if (pathname === "/logout") {
-        const id = sessionOf(request);
-        if (id) sessions.delete(id);
+        const session = sessionOf(request);
+        for (const [id, expires] of signedOut) if (expires <= now()) signedOut.delete(id);
+        if (session) signedOut.set(session.id, session.expires);
         return redirect("/login", { "Set-Cookie": cookie("", 0) });
       }
 
@@ -114,10 +120,8 @@ export function createSignIn(passwordHash: string, now = Date.now) {
         console.warn("Rejected a sign-in attempt");
         return loginPage(401, "That password isn't right.");
       }
-      for (const [id, expires] of sessions) if (expires <= now() || sessions.size >= MAX_SESSIONS) sessions.delete(id);
-      const token = randomBytes(32).toString("base64url");
-      sessions.set(digest(token), now() + SESSION_MS);
-      return redirect("/", { "Set-Cookie": cookie(token, SESSION_MS / 1000) });
+      const text = `${now() + SESSION_MS}.${randomBytes(16).toString("base64url")}`;
+      return redirect("/", { "Set-Cookie": cookie(`${text}.${sign(text)}`, SESSION_MS / 1000) });
     },
   };
 }

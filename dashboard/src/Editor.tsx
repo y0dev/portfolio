@@ -145,6 +145,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     [savedImages, newImages],
   );
   const assets = useMemo(() => [...new Set([...Object.keys(local), ...(state.draft?.images ?? []).map((i) => i.path), ...content.assets])], [local, state, content.assets]);
+  const texts = useMemo(() => [...content.files.map((file) => file.text), settled], [content.files, settled]);
   const article = useMemo(() => renderEntry(settled, folder, name), [settled, folder, name]);
   const errors = useMemo(
     () => checkEntry(settled, folder, name, content, (asset) => assets.includes(asset)).errors,
@@ -347,7 +348,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
 
       {picker && (
         <ImagePicker
-          purpose={picker} folder={folder} name={name} assets={assets} siteUrl={content.siteUrl} local={local}
+          purpose={picker} folder={folder} name={name} assets={assets} texts={texts} siteUrl={content.siteUrl} local={local}
           onUpload={(image) => setNewImages((current) => [...current, image])}
           onPick={pick} onClose={() => setPicker(null)}
         />
