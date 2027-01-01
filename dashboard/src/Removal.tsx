@@ -9,8 +9,8 @@ interface Props {
   name: string;
   initial: EntryState & { build: Build | null };
   siteUrl: string;
-  /** The list has to be loaded again */
-  onChange: () => void;
+  /** It is like this on GitHub now */
+  onChange: (state: EntryState) => void;
   /** The entry stays after all */
   onKept: () => void;
 }
@@ -42,8 +42,9 @@ export default function Removal({ folder, name, initial, siteUrl, onChange, onKe
     });
   const reopen = () =>
     run(async () => {
-      setState((await removeEntry(folder, name, base.file!.oid)).state);
-      onChange();
+      const result = await removeEntry(folder, name, base.file!.oid);
+      setState(result.state);
+      onChange(result.state);
     });
 
   return (
@@ -61,7 +62,7 @@ export default function Removal({ folder, name, initial, siteUrl, onChange, onKe
         blocked="" busy={busy} publishing={false} onPublish={() => {}}
         onUpdate={(next) => {
           setState(next);
-          if (next.review?.state !== review?.state) onChange();
+          if (next.review?.state !== review?.state) onChange(next);
         }}
       />
       {error && <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-400">{error}</p>}

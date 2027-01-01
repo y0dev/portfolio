@@ -1,6 +1,6 @@
 import type { Article } from "@/types";
 import { FOLDERS, SLUG, parseDate, parseFile, slugifyTitle, toArticle, validateEntry } from "../../scripts/content/core.mjs";
-import type { Content, Entry, Folder } from "./types";
+import type { Content, Entry, EntryState, Folder } from "./types";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -52,6 +52,29 @@ export function readEntries({ files, assets, drafts, draftFiles, removals, moves
   return [...unpublished, ...rows].sort(
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),
   );
+}
+
+/**
+ * The list after an entry became `state`, or after its draft was deleted if that is null. GitHub's
+ * own list may take a moment to show a change, so the dashboard doesn't wait for it.
+ */
+export function applyChange(content: Content, id: string, state: EntryState | null): Content {
+  const [folder, name] = id.split("/") as [Folder, string];
+  const withId = (ids: string[], add: boolean) => [...ids.filter((other) => other !== id), ...(add ? [id] : [])];
+  const withFile = (files: Content["files"], file: { text: string } | null | undefined) => [
+    ...files.filter((other) => other.folder !== folder || other.name !== name),
+    ...(file ? [{ folder, name, text: file.text }] : []),
+  ];
+  const { draft, removal, review } = state ?? {};
+  return {
+    ...content,
+    files: state ? withFile(content.files, state.base.file) : content.files,
+    drafts: withId(content.drafts, !!draft),
+    draftFiles: withFile(content.draftFiles, draft?.file),
+    removals: withId(content.removals, !!removal),
+    moves: withId(content.moves, !!draft?.moved),
+    inReview: withId(content.inReview, !!(draft || removal) && review?.state === "open"),
+  };
 }
 
 /** Why a new entry can't have this address, or "" if it can. */

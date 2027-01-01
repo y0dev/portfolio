@@ -66,7 +66,7 @@ export const discardDraft = (
   head: string,
 ): Promise<{ outcome: "discarded" } | { outcome: "conflict"; reason: "draft"; state: EntryState }> => postJson("/api/discard", { folder, name, head });
 
-type MoveResult = { outcome: "moved" } | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState };
+type MoveResult = { outcome: "moved"; state: EntryState } | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState };
 
 /** Gives a draft that was never published another address. */
 export const renameEntry = (folder: Folder, name: string, head: string, to: string): Promise<MoveResult> =>
