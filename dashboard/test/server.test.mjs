@@ -69,7 +69,7 @@ test("shows nothing but the sign-in page without a session", async () => {
     for (const target of ["/api/content", "/api/entry?folder=notes&name=a", "/api/image?folder=notes&name=a&path=images/a.png"]) {
       assert.equal((await send(target, { headers: { Cookie } })).status, 401, target);
     }
-    for (const target of ["/api/draft", "/api/image", "/api/publish", "/api/discard", "/api/remove", "/api/move"]) {
+    for (const target of ["/api/draft", "/api/image", "/api/publish", "/api/discard", "/api/remove", "/api/move", "/api/rename"]) {
       assert.equal((await send(target, { method: "POST", headers: { ...FROM_PAGE, Cookie }, body: "{}" })).status, 401, target);
     }
   }

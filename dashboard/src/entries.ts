@@ -1,5 +1,5 @@
 import type { Article } from "@/types";
-import { FOLDERS, parseDate, parseFile, toArticle, validateEntry } from "../../scripts/content/core.mjs";
+import { FOLDERS, SLUG, parseDate, parseFile, slugifyTitle, toArticle, validateEntry } from "../../scripts/content/core.mjs";
 import type { Content, Entry, Folder } from "./types";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -53,6 +53,18 @@ export function readEntries({ files, assets, drafts, draftFiles, removals, moves
     (a, b) => (a.time === b.time ? 0 : b.time - a.time) || a.name.localeCompare(b.name),
   );
 }
+
+/** Why a new entry can't have this address, or "" if it can. */
+export function slugProblem(slug: string, { files, drafts }: Pick<Content, "files" | "drafts">) {
+  if (!slug) return "";
+  if (files.some((file) => file.name === slug) || drafts.some((draft) => draft.split("/")[1] === slug)) {
+    return "Another article or note already uses this address.";
+  }
+  return SLUG.test(slug) && slug.length <= 100 ? "" : "Use lowercase letters and numbers, separated by single dashes.";
+}
+
+/** The address that a title suggests. */
+export const suggestSlug = (title: string): string => slugifyTitle(title).slice(0, 100).replace(/-$/, "");
 
 /** The entry in the other folder that already uses this slug, if any. */
 export function slugOwner(slug: string, folder: Folder, { files, drafts, moves }: Pick<Content, "files" | "drafts" | "moves">) {

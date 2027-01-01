@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { changeType, editEntry, openEntry } from "../../scripts/content/edit.mjs";
+import { changeSlug, changeType, editEntry, openEntry } from "../../scripts/content/edit.mjs";
 import ConfirmDialog from "./ConfirmDialog";
 import Conflict from "./Conflict";
 import ImagePicker from "./ImagePicker";
@@ -8,8 +8,8 @@ import type { PickedImage } from "./ImagePicker";
 import PreviewFrame from "./PreviewFrame";
 import Publishing from "./Publishing";
 import Removal from "./Removal";
-import { discardDraft, getDraftImages, getEntry, moveEntry, publishDraft, removeEntry, saveDraft } from "./api";
-import { checkEntry, renderEntry } from "./entries";
+import { discardDraft, getDraftImages, getEntry, moveEntry, publishDraft, removeEntry, renameEntry, saveDraft } from "./api";
+import { checkEntry, renderEntry, slugProblem, suggestSlug } from "./entries";
 import type { Build, Content, EntryState, Folder, NewImage } from "./types";
 import { BUTTON, INPUT, LINK, PRIMARY } from "./ui";
 
@@ -62,8 +62,8 @@ interface EntryProps {
   onSaved: () => void;
   /** Something was deleted. `left` says whether the entry still exists in some form. */
   onDeleted: (left: boolean) => void;
-  /** It is in the other folder now. `source` is its text if it was never saved. */
-  onMoved: (source?: string) => void;
+  /** It is at `id` now, such as "notes/my-note". `source` is its text if it was never saved. */
+  onMoved: (id: string, source?: string) => void;
 }
 
 /** Loads the latest version from GitHub before editing starts. */
@@ -126,6 +126,8 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const [deleting, setDeleting] = useState(false);
   const [moving, setMoving] = useState(false);
+  /** The new address while it is being chosen */
+  const [address, setAddress] = useState<string | null>(null);
   const [picker, setPicker] = useState<"cover" | "body" | null>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
 
@@ -169,6 +171,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
     setStatus({ kind: "idle" });
   };
 
+  const otherFolder = folder === "notes" ? "articles" : "notes";
   const otherKind = folder === "notes" ? "article" : "note";
   // Moving works on what is saved, so nothing typed can get lost on the way
   const canMove = onGitHub === undefined ? newImages.length === 0 && !problem : !dirty;
@@ -251,13 +254,26 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
       setConflict(result.reason);
       return;
     }
-    onMoved();
+    onMoved(`${otherFolder}/${name}`);
+  }
+
+  async function rename() {
+    const id = `${folder}/${address}`;
+    if (!state.draft) return onMoved(id, changeSlug(text, address!));
+    const result = await renameEntry(folder, name, state.draft.head, address!);
+    if (result.outcome === "conflict") {
+      setAddress(null);
+      setState(result.state);
+      setConflict(result.reason);
+      return;
+    }
+    onMoved(id);
   }
 
   function startMove() {
     if (onGitHub !== undefined) return setMoving(true);
     try {
-      onMoved(changeType(text, otherKind));
+      onMoved(`${otherFolder}/${name}`, changeType(text, otherKind));
     } catch (error) {
       setStatus({ kind: "error", message: `The type can't be changed: ${(error as Error).message}` });
     }
@@ -354,6 +370,18 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
           {fields ? (
             <>
               <Field label="Title"><input className={INPUT} value={fields.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+              <div className="text-sm">
+                <span className="mb-1 block font-medium">
+                  Address
+                  <span className="font-normal text-dr-text-muted">{state.base.file || moved ? " · can't change once published" : canMove ? "" : " · save the draft to change it"}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-3">
+                  <span className="break-all font-mono">/{kind}/{name}/</span>
+                  {!state.base.file && !moved && (
+                    <button className={BUTTON} disabled={!canMove || busy} onClick={() => setAddress(suggestSlug(fields.title) || name)}>Change address</button>
+                  )}
+                </span>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Type" hint={canMove ? undefined : "save the draft to change it"}>
                   <select className={`${INPUT} bg-dr-cream disabled:opacity-60`} value={kind} disabled={!canMove || busy} onChange={startMove}>
@@ -423,6 +451,26 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
           )}
           {state.draft && state.review?.state === "open" && <p>Pull request #{state.review.number} will be closed.</p>}
           {dirty && <p>You also have unsaved changes here, which will be lost.</p>}
+        </ConfirmDialog>
+      )}
+
+      {address !== null && (
+        <ConfirmDialog
+          title="Change address?" confirm="Change address" blocked={!address || address === name || !!slugProblem(address, content)}
+          onConfirm={rename} onClose={() => setAddress(null)}
+        >
+          <label className="block">
+            <span className="mb-1 block font-medium">New address</span>
+            <input className={`${INPUT} font-mono`} value={address} onChange={(e) => setAddress(e.target.value)} aria-describedby="address-help" />
+          </label>
+          <p id="address-help">
+            {address === name ? "This is the address it has now." : slugProblem(address, content) ? (
+              <strong className="text-red-700 dark:text-red-400">{slugProblem(address, content)}</strong>
+            ) : (
+              <>It changes from <span className="break-all font-mono">/{kind}/{name}/</span> to <span className="break-all font-mono">/{kind}/{address || "…"}/</span>. The title stays as it is.</>
+            )}
+          </p>
+          {state.review?.state === "open" && <p>Pull request #{state.review.number} will be closed. Open a new one afterwards.</p>}
         </ConfirmDialog>
       )}
 

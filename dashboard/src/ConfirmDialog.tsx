@@ -7,6 +7,8 @@ interface Props {
   /** What will happen */
   children: ReactNode;
   confirm: string;
+  /** What was filled in can't be used */
+  blocked?: boolean;
   /** Something will be deleted */
   danger?: boolean;
   /** Closes the dialog itself when done. An error stays visible here. */
@@ -15,7 +17,7 @@ interface Props {
 }
 
 /** The warning before anything is deleted or moved. Cancel has the focus, so Enter changes nothing. */
-export default function ConfirmDialog({ title, children, confirm, danger = false, onConfirm, onClose }: Props) {
+export default function ConfirmDialog({ title, children, confirm, blocked = false, danger = false, onConfirm, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export default function ConfirmDialog({ title, children, confirm, danger = false
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700 dark:text-red-400">That didn't work: {error}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button ref={cancel} className={BUTTON} disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
-        <button className={danger ? DANGER : PRIMARY} disabled={busy} onClick={() => void run()}>{busy ? "Working…" : confirm}</button>
+        <button className={danger ? DANGER : PRIMARY} disabled={busy || blocked} onClick={() => void run()}>{busy ? "Working…" : confirm}</button>
       </div>
     </dialog>
   );
