@@ -6,8 +6,8 @@ date: "2026-12-31"
 description: ""
 tags: ["Theology"]
 image:
-  name: ""
-  alt: ""
+  name: "images/icons/bible-icon.png"
+  alt: "Picture of a Cross"
 ---
 
 
