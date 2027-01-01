@@ -6,7 +6,7 @@ date: "2021-11-08"
 description: "my time looking for a framework to create my portfolio website along with blog site"
 tags: ["Technology", "ReactJS", "NodeJS"]
 image:
-  name: images/web-dev.png
+  name: images/icons/web-dev.png
   alt: "js-image"
 style: plain
 ---

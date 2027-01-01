@@ -6,7 +6,7 @@ date: "April 1, 2025"
 description: "Template for taking basic notes"
 tags: ["Template", "Info", "Beginner"]
 image:
-  name: images/image.png
+  name: images/icons/image.png
   alt: "image-title"
 ---
 

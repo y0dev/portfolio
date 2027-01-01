@@ -6,7 +6,7 @@ date: "2021-12-12"
 description: "week 6 of Theology 102 course"
 tags: ["Theology", "Christ", "God"]
 image:
-  name: images/bible-icon.png
+  name: images/icons/bible-icon.png
   alt: "bible-icon"
 style: plain
 ---

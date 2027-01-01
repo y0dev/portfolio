@@ -4,6 +4,7 @@ import { contentImages, describeImage } from "../src/images.ts";
 
 const assets = [
   "Resume.pdf", "icons/github.png", "images/logo.png", "images/arrow_left.png", "images/bible-icon.png",
+  "images/icons/bible-icon.png", "images/icons/theology/dove.png", "images/icons/notes.txt",
   "images/system-design/rates.png", "images/articles/graph.png", "images/notes/mine/photo.jpg", "images/articles/notes.txt",
 ];
 const texts = [
@@ -12,10 +13,10 @@ const texts = [
   "---\nnot: [readable\n---\n",
 ];
 
-test("offers images of articles and notes, not the site's own", () => {
+test("offers icons as the main image, and images of articles and notes in the text", () => {
   const stored = ["images/system-design/rates.png", "images/articles/graph.png", "images/notes/mine/photo.jpg"];
   assert.deepEqual(contentImages(assets, texts, "body"), stored);
-  assert.deepEqual(contentImages(assets, texts, "cover"), ["images/bible-icon.png", ...stored]);
+  assert.deepEqual(contentImages(assets, texts, "cover"), ["images/icons/bible-icon.png", "images/icons/theology/dove.png"]);
 });
 
 test("describes an image by its name", () => {

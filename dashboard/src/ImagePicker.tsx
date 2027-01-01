@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slugifyTitle } from "../../scripts/content/core.mjs";
 import { toDataUrl } from "./api";
-import { contentImages, describeImage } from "./images";
+import { ICONS, contentImages, describeImage } from "./images";
 import type { Folder, NewImage } from "./types";
 import { BUTTON, FOCUS, INPUT, PRIMARY } from "./ui";
 
@@ -75,9 +75,10 @@ export default function ImagePicker({ purpose, folder, name, assets, texts, site
     if (blob.size > MAX_BYTES) return setError("Images can be up to 2 MB. Make this one smaller first.");
 
     const base = slugifyTitle(file.name.replace(/\.[^.]*$/, "").replace(/_/g, " ")).slice(0, 60).replace(/-$/, "") || "image";
+    const into = purpose === "cover" ? ICONS : `images/${folder}/${name}/`;
     let target = "";
     for (let n = 1; !target || assets.includes(target); n++) {
-      target = `images/${folder}/${name}/${base}${n > 1 ? `-${n}` : ""}.${extension}`;
+      target = `${into}${base}${n > 1 ? `-${n}` : ""}.${extension}`;
     }
     onUpload({ path: target, blob, url: await toDataUrl(blob) });
     setSearch("");
@@ -101,7 +102,7 @@ export default function ImagePicker({ purpose, folder, name, assets, texts, site
         }}
       >
         <div className="space-y-3 border-b border-dr-border p-4">
-          <h2 id="picker-title" className="text-lg font-bold">{purpose === "cover" ? "Choose the main image" : "Insert an image"}</h2>
+          <h2 id="picker-title" className="text-lg font-bold">{purpose === "cover" ? "Choose an icon" : "Insert an image"}</h2>
           <div className="flex flex-wrap items-center gap-3">
             <input type="search" aria-label="Search images" placeholder="Search images" value={search}
               onChange={(event) => setSearch(event.target.value)} className={`${INPUT} sm:w-64`} />
@@ -120,7 +121,7 @@ export default function ImagePicker({ purpose, folder, name, assets, texts, site
               <label className="block cursor-pointer rounded-md border border-dr-border p-2 has-checked:border-[var(--dr-amber)] has-checked:bg-dr-hover has-focus-visible:outline-2 has-focus-visible:outline-[var(--dr-amber-deep)]">
                 <input type="radio" name="image" className="sr-only" checked={path === image} onChange={() => setPath(image)} />
                 <img src={source(image)} alt="" loading="lazy" className="h-20 w-full object-contain" />
-                <span className="mt-1 block break-all text-xs text-dr-text-muted">{image.slice("images/".length)}</span>
+                <span className="mt-1 block break-all text-xs text-dr-text-muted">{image.slice(purpose === "cover" ? ICONS.length : "images/".length)}</span>
               </label>
             </li>
           ))}
@@ -141,7 +142,7 @@ export default function ImagePicker({ purpose, folder, name, assets, texts, site
           )}
           <div className="flex justify-end gap-2">
             <button type="button" className={BUTTON} onClick={() => dialog.current?.close()}>Cancel</button>
-            <button className={PRIMARY} disabled={!path}>{purpose === "cover" ? "Use this image" : "Insert image"}</button>
+            <button className={PRIMARY} disabled={!path}>{purpose === "cover" ? "Use this icon" : "Insert image"}</button>
           </div>
         </div>
       </form>

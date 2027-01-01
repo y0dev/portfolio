@@ -12,7 +12,7 @@ const NOTE = `content/notes/${NAME}.md`;
 const ref = (folder) => `refs/heads/content/${folder}/${NAME}`;
 const entry = (type, body = "## Hi\n\nText") =>
   createEntry(
-    { title: "Move me", slug: NAME, type, date: "2026-12-31", description: "About", tags: ["Test"], image: { name: "images/docker.png", alt: "Docker" } },
+    { title: "Move me", slug: NAME, type, date: "2026-12-31", description: "About", tags: ["Test"], image: { name: "images/icons/docker.png", alt: "Docker" } },
     body,
   );
 

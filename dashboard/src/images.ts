@@ -1,18 +1,16 @@
-import { parseFile } from "../../scripts/content/core.mjs";
-
 const IMAGE = /^images\/.+\.(png|jpe?g|gif|webp|svg)$/i;
 
+/** Where the icons of articles and notes are: their main images */
+export const ICONS = "images/icons/";
+
 /**
- * The images worth offering: those stored for articles and notes, and those that entries already
- * use in the same place. That leaves out the site's own, such as its logo and buttons.
+ * The images worth offering. As the main image, only icons. In the text, those stored for articles
+ * and notes and those that a text already uses, which leaves out the site's own, such as its logo.
  */
 export function contentImages(assets: string[], texts: string[], purpose: "cover" | "body") {
-  const covers = purpose === "cover" ? texts.map((text) => parseFile(text).data?.image?.name) : [];
-  return assets.filter(
-    (asset) =>
-      IMAGE.test(asset) &&
-      (/^images\/(articles|notes)\//.test(asset) || covers.includes(asset) || texts.some((text) => text.includes(`/assets/${asset}`))),
-  );
+  const images = assets.filter((asset) => IMAGE.test(asset));
+  if (purpose === "cover") return images.filter((asset) => asset.startsWith(ICONS));
+  return images.filter((asset) => /^images\/(articles|notes)\//.test(asset) || texts.some((text) => text.includes(`/assets/${asset}`)));
 }
 
 /** A description from the file's name: "images/bible-icon.png" becomes "Bible icon". */

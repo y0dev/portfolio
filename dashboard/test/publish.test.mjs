@@ -40,7 +40,7 @@ const note = (overrides = {}) =>
   createEntry(
     {
       title: "Publish me", slug: NAME, type: "note", date: "2026-12-31", description: "About", tags: ["Test"],
-      image: { name: "images/docker.png", alt: "Docker" }, ...overrides,
+      image: { name: "images/icons/docker.png", alt: "Docker" }, ...overrides,
     },
     "## Hi\n\nText",
   );

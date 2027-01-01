@@ -70,7 +70,7 @@ test("returns all content from one commit", async () => {
   assert.equal(entry.folder, "articles");
   assert.match(entry.text, /^---\ntitle: /);
   assert.ok(files.some((file) => file.folder === "notes"));
-  assert.ok(assets.includes("images/docker.png"));
+  assert.ok(assets.includes("images/icons/docker.png"));
 });
 
 test("reads with a token that can only read this repository", async () => {

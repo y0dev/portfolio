@@ -6,7 +6,7 @@ date: "2023-02-08"
 description: "System design study focuses on understanding user requirements, creating system architecture and developing a plan for implementation."
 tags: ["System Design", "Technology", "MAANG"]
 image:
-  name: images/web-dev.png
+  name: images/icons/web-dev.png
   alt: "web-dev-img"
 style: plain
 ---

@@ -6,7 +6,7 @@ date: "May 8, 2025"
 description: "Here's the complete recall note now with Networking Tips for Docker containers, including linking containers and accessing them from other devices on your network."
 tags: ["Template", "Info", "Beginner"]
 image:
-  name: images/nas.png
+  name: images/icons/nas.png
   alt: "image-title"
 ---
 
