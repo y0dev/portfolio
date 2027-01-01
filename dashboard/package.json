@@ -7,6 +7,7 @@
     "build": "vite build && vite build --mode preview",
     "build:server": "vite build --config vite.server.config.ts",
     "start": "node dist-server/main.mjs",
+    "nas:update": "node nas/update.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p server/tsconfig.json",
     "test": "node --test test/*.test.mjs",
     "deploy": "npm run build && wrangler deploy"

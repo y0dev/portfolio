@@ -3,6 +3,7 @@ import { readContent } from "../worker/github.ts";
 import type { Env } from "../worker/env.ts";
 import { createServer, readSettings } from "./server.ts";
 import { MIN_PASSWORD, hashPassword } from "./sign-in.ts";
+import { watchVersion } from "./update.ts";
 
 /** Asks for a line without showing it. */
 function askHidden(question: string): Promise<string> {
@@ -43,13 +44,20 @@ function start() {
     console.error(error.message);
     process.exit(1);
   });
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.on(signal, () => {
-      server.close(() => process.exit());
-      server.closeIdleConnections();
-      setTimeout(() => process.exit(), 5000).unref();
-    });
-  }
+  /** Stops after the requests that are still running, or after `ms`. */
+  const stop = (ms: number) => {
+    server.close(() => process.exit());
+    server.closeIdleConnections();
+    setTimeout(() => process.exit(), ms).unref();
+  };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => stop(5000));
+  // Only there when the program runs from a folder that nas/update.mjs fills. Docker starts the
+  // container again after it stops, and that runs the new version.
+  const version = watchVersion(fileURLToPath(new URL("../version.txt", import.meta.url)), (found) => {
+    console.log(`Restarting for version ${found}`);
+    stop(60_000);
+  });
+  if (version) console.log(`Version: ${version}`);
   // Tells you in the log whether the GitHub settings work, before you sign in
   readContent(settings.env as Env).then(
     ({ files }) => console.log(`GitHub: connected, ${files.length} articles and notes`),
