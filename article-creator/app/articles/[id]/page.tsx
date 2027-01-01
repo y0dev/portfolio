@@ -93,7 +93,7 @@ export default function EditArticlePage() {
         type: formData.type,
         image: {
           alt: formData.imageAlt || (formData.type === 'note' ? 'Note image' : 'Article image'),
-          name: formData.imagePath || 'images/image.png',
+          name: formData.imagePath || 'images/icons/image.png',
         },
         content: styledSections,
       };
