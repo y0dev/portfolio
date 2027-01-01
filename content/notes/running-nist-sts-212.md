@@ -6,7 +6,7 @@ date: "June 10, 2025"
 description: "Step-by-step guide for installing, configuring, and using the NIST Statistical Test Suite (STS) 2.1.2 to assess randomness of bitstreams, especially in Cygwin, WSL, and Linux environments."
 tags: ["Cryptography", "Randomness Testing", "Security", "Encryption"]
 image:
-  name: images/crypto.png
+  name: images/icons/crypto.png
   alt: "crypto-img"
 ---
 

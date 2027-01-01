@@ -5,7 +5,8 @@ export interface Book {
   category: string;
   description: string;
   cover: string;
-  rating: number;
+  /** Out of 5. Without one, no stars are shown. */
+  rating?: number;
   status: "Read" | "Reading" | "To Read";
   featured: boolean;
   link?: string;

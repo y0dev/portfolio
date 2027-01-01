@@ -6,7 +6,7 @@ date: "2021-11-20"
 description: "week 3 of Theology 102 course"
 tags: ["Theology", "Trinity", "God"]
 image:
-  name: images/bible-icon.png
+  name: images/icons/bible-icon.png
   alt: "bible-icon"
 style: plain
 ---

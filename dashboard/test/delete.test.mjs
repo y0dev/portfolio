@@ -12,7 +12,7 @@ const REF = `refs/heads/${BRANCH}`;
 const TEXT = createEntry(
   {
     title: "Delete me", slug: ENTRY.name, type: "note", date: "2026-12-31", description: "About", tags: ["Test"],
-    image: { name: "images/docker.png", alt: "Docker" },
+    image: { name: "images/icons/docker.png", alt: "Docker" },
   },
   "## Hi\n\nText",
 );

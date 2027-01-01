@@ -6,7 +6,7 @@ date: "2023-02-02"
 description: "Learn the basics of Jenkins, an open source automation server for continuous integration and continuous delivery. Get up and running quickly and easily."
 tags: ["Technology", "Jenkins", "CI/CD"]
 image:
-  name: images/jenkins.png
+  name: images/icons/jenkins.png
   alt: "jenkins-image"
 style: plain
 ---

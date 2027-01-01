@@ -19,7 +19,7 @@ Every article and note on the site is a Markdown file in this folder. The site d
    description: "One or two sentences for the listing page."
    tags: ["Docker", "Beginner"]
    image:
-     name: images/docker.png
+     name: images/icons/docker.png
      alt: "Docker logo"
    ---
    ```
@@ -40,7 +40,7 @@ All fields are required, except `style`. Unknown fields are rejected.
 | `date` | `"YYYY-MM-DD"` or `"Month D, YYYY"`, in quotes |
 | `description` | Text |
 | `tags` | At least one |
-| `image` | `name` is a path inside `public/assets/` (case-sensitive), `alt` is its text description |
+| `image` | `name` is a path inside `public/assets/` (case-sensitive), normally one of the icons in `images/icons/`. `alt` is its text description |
 | `style` | Leave it out. `plain` turns off the standard styling and is only for older entries |
 
 A slug can only be used once across both folders. Entries are listed newest first.

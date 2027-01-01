@@ -6,7 +6,7 @@ date: "May 09, 2025"
 description: "This is the second part of notes on random number generation."
 tags: ["Technology", "Engineer"]
 image:
-  name: images/web-dev.png
+  name: images/icons/web-dev.png
   alt: "web-dev-img"
 ---
 

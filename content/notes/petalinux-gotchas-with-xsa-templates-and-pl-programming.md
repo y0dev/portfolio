@@ -6,7 +6,7 @@ date: "December 18, 2025"
 description: "Notes on common PetaLinux pitfalls when using XSA-based templates, including DTG configuration and PL programming requirements."
 tags: ["Embedded", "PetaLinux", "Xilinx", "FPGA"]
 image:
-  name: images/embedded-rtos.png
+  name: images/icons/embedded-rtos.png
   alt: "embedded-rtos-img"
 ---
 

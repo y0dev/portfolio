@@ -6,7 +6,7 @@ date: "February 5, 2026"
 description: "Step-by-step process for creating and enabling a custom meta-layer to add applications and packages to a PetaLinux build."
 tags: ["Embedded", "PetaLinux", "Yocto", "BitBake"]
 image:
-  name: images/embedded-rtos.png
+  name: images/icons/embedded-rtos.png
   alt: "embedded-rtos-img"
 ---
 

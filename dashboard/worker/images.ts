@@ -26,11 +26,13 @@ export function toBase64(bytes: Uint8Array): string {
 const NAME = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const FILE = new RegExp(`^${NAME}\\.(png|jpg|gif|webp)$`);
 
-/** New images go into a folder of their own entry, so they can't replace anything else. */
+/**
+ * New images go into a folder of their own entry, or to the icons for use as the main image.
+ * Saving refuses names that are taken, so they can't replace anything.
+ */
 export const isNewImagePath = (path: unknown, folder: Folder, name: string): path is string => {
   if (typeof path !== "string" || path.length > 200) return false;
-  const start = `images/${folder}/${name}/`;
-  return path.startsWith(start) && FILE.test(path.slice(start.length));
+  return ["images/icons/", `images/${folder}/${name}/`].some((start) => path.startsWith(start) && FILE.test(path.slice(start.length)));
 };
 
 /** Any image already in the repository. No "..", no hidden files. */

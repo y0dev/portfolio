@@ -6,7 +6,7 @@ date: "April 30, 2025"
 description: "Notes on the topic of Quantum RNG"
 tags: ["Technology", "Quantum"]
 image:
-  name: images/physics-icon.png
+  name: images/icons/physics-icon.png
   alt: "physics-img"
 ---
 
