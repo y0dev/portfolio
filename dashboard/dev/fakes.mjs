@@ -169,8 +169,16 @@ function handle(repo, reviews, method, pathname, params, body) {
         })) },
       } } }];
     }
-    const read = (oid) => ({ file: { object: repo.blob(oid, variables.path) } });
-    return [200, { data: { repository: { base: target(variables.base, read), draft: target(variables.draft, read) } } }];
+    // Like GitHub: a missing file is null, and an error as well
+    const errors = [];
+    const read = (side) => (oid) => {
+      const object = repo.blob(oid, variables.path);
+      if (object) return { file: { object } };
+      errors.push({ type: "NOT_FOUND", path: ["repository", side, "target", "file"], message: `Could not resolve file for path '${variables.path}'.` });
+      return { file: null };
+    };
+    const repository = { base: target(variables.base, read("base")), draft: target(variables.draft, read("draft")) };
+    return [200, { data: { repository }, ...(errors.length && { errors }) }];
   }
 
   const route = pathname.replace("/repos/y0dev/portfolio/", "");
