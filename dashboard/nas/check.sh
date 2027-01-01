@@ -42,8 +42,29 @@ if docker compose exec -T dashboard touch /app/x 2> /dev/null; then fail "The co
 if docker run --rm --entrypoint sh portfolio-dashboard -c 'find / -name "*.pem" -path "*app*" -o -name settings.env 2>/dev/null | grep .'; then
   fail "Settings or keys ended up in the image"
 fi
+
+# Run the same program from a folder, and update it there without rebuilding
+docker compose cp dashboard:/app/. app
+echo one > app/version.txt
+cat > folder.yaml <<'END'
+services:
+  dashboard:
+    volumes: ["./app:/app:ro"]
+END
+export COMPOSE_FILE=compose.yaml:folder.yaml
+docker compose up -d --wait || fail "It didn't start from a folder"
+if docker compose exec -T dashboard touch /app/x 2> /dev/null; then fail "The container can change the folder"; fi
+sed -i 's/<title>/<title>Updated /' app/dist/index.html
+echo two > app/version.txt
+for _ in $(seq 30); do
+  curl -s -b cookies $url/ | grep -q '<title>Updated ' && break
+  sleep 1
+done
+curl -s -b cookies $url/ | grep -q '<title>Updated ' || fail "It didn't pick up the new version"
+docker compose logs | grep 'Version: two' || fail "The log doesn't name the new version"
+
 docker compose logs
 docker image inspect portfolio-dashboard --format 'Image size: {{.Size}} bytes'
 docker compose down
-rm -f github-key.pem settings.env .env cookies
+rm -rf github-key.pem settings.env .env cookies folder.yaml app
 echo "The container works and is locked"
