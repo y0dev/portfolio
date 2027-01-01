@@ -13,7 +13,9 @@ image:
 
 ## Introduction
 
-A book released over 10 years ago and it still has relevance today. After finishing up this book where I leave a [reference](#reference) to in this article.
+A book released over 10 years ago and it still has relevance today. After finishing up this book where I leave a [reference](#reference) to in this article. Tony Reinke book 12 Ways Your Phone is Changing You presents 12 points on what he seen at the time of how our smart phone has been changing us.
+
+1. Our phones amplify our addiction to distraction
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
