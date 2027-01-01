@@ -81,7 +81,7 @@ test("reads with a token that can only read this repository", async () => {
 
 test("hides the details when GitHub fails", async () => {
   const response = await call("/api/content", { token: await fakes.signIn(), vars: { GITHUB_BRANCH: "x", GITHUB_REPO: "missing" } });
-  assert.equal(response.status, 502);
+  assert.equal(response.status, 500);
   assert.doesNotMatch(await response.text(), /missing|installation|127\.0\.0\.1/);
 });
 

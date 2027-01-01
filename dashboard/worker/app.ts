@@ -214,7 +214,8 @@ export const createApp = <E extends Env>(authenticate: Authenticate<E>) => ({
       } else {
         // Details go to the Worker's log, never to the browser
         console.error(error);
-        response = json({ error: "Something went wrong. The dashboard's log has the details." }, 502);
+        // Not 502: Cloudflare would replace the answer with a page of its own
+        response = json({ error: "Something went wrong. The dashboard's log has the details." }, 500);
       }
     }
     // Includes 304 replies: browsers apply their headers to the copy they already have
