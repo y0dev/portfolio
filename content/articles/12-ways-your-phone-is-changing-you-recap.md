@@ -115,15 +115,25 @@ Ultimately, this chapter reminded me that the absence of human accountability do
 
 ## Chapter 9: We Lose Meaning
 
-With the popularity of social media and influencers every opinion becomes truth without no checking whether the statement made is true or not. Which get to his argument that digital distraction will drown out the truth. We see that now where we believe everything we see online. Tony analyzes this debate of ideas from George Orwell and Aldous Huxley. Orwell argued that books would disappear because of censorship and Huxley argued that truth would be drowned out in a sea of irrelevance.
+With the popularity of social media and influencers, everyone seems to have a platform to share their opinions. The problem is that we can quickly accept what we see online without taking the time to consider whether it is actually true. We are constantly exposed to breaking news, trending topics, viral videos, and endless opinions. But does having access to more information mean that we are becoming more knowledgeable or wise?
 
-We also assume that pre-smartphone generations were a lot more productive and literate. Tony doesn't see the digital age as a mental pollution of information overload rather it is a nutritional deficiency of the content that has been engineering `Junk Food for the Soul`.
+Tony brings up an interesting comparison between George Orwell and Aldous Huxley. Orwell feared a world where truth would be concealed through censorship, while Huxley feared a world where truth would be drowned out by an overwhelming amount of irrelevant information and entertainment. In other words, we may not necessarily lose access to the truth; we may become so distracted by everything else that we no longer recognize its importance.
 
-One thing to note is that social media isn't replacing the mass media it is the medium in which we `filter` news.
+I found this comparison particularly relevant to how we consume information today. We can spend hours scrolling through news, memes, short videos, and opinions while giving very little attention to things that actually matter. Tony describes this problem not simply as information overload, but as a nutritional deficiency. We are consuming what he calls "junk food for the soul." Just as our bodies need more than empty calories to remain healthy, our minds and souls need more than endless streams of trivial content.
+
+This chapter challenged me to consider whether the information I consume is actually helping me grow in wisdom. We can become so focused on knowing the latest news or keeping up with every trending conversation that we neglect the pursuit of what is eternal. Social media may also serve as the filter through which we receive and interpret the news, meaning that what we see is often shaped by what captures our attention rather than what deserves it.
 
 ## Chapter 10: We Fear Missing Out
 
-This chapter points out that Fear Of Missing Out (FOMO) can be trace to back to our bad phone habits. This is because we want to be omniscient. Knowing what's going on with such and such or what is in right now. We as Christian are tempted to join in on the gossip online. He also points this FOMO that we feel goes back to the loneliness mentioned in earlier chapters.
+This chapter addresses the familiar idea of Fear of Missing Out, commonly known as FOMO. With smartphones, we have the ability to keep up with almost everything happening around us. We can see where people are going, what they are doing, what conversations are taking place, and what events we might not be part of. This creates a desire to stay informed and connected because we don't want to feel left out.
+
+Tony points out that this desire is tied to our longing to be almost omniscient. We want to know what is happening everywhere and feel as though we might miss something important if we put our phones down. This helps explain why we repeatedly check our notifications, refresh our feeds, and keep scrolling even when there is nothing particularly meaningful waiting for us.
+
+I found this especially interesting when considering how social media connects to our desire for approval, which Tony discussed earlier in the book. We don't just want to know what others are doing; we also want to be included in what they are experiencing. When we see others enjoying experiences, receiving recognition, or participating in conversations without us, it can produce envy and discontentment. We begin comparing our lives with the carefully selected moments others choose to share.
+
+This can also affect us as Christians. We can become so concerned with keeping up with every conversation, controversy, or piece of information online that we find ourselves participating in gossip or discussions that do little to build up others. We may feel compelled to have an opinion on everything simply because we don't want to be left out.
+
+However, Tony points us toward a much greater perspective: the fear of missing out should not be centered on what is happening around us today, but on what is ultimately at stake for eternity. If our hope is in Christ, we don't need to live with anxiety over every experience, event, or conversation we might miss. In Christ, we have a lasting inheritance that cannot be taken away.
 
 ## Chapter 11: We Become Harsh to One Another
 
