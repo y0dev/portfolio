@@ -61,6 +61,17 @@ A slug can only be used once across both folders. Entries are listed newest firs
   :::
   ```
 
+- For a YouTube video, with an optional title that is shown below it:
+
+  ```markdown
+  :::youtube
+  https://youtu.be/6S4LCPI9wk4
+  *Fewer Rules in Parenting? | Doug Wilson*
+  :::
+  ```
+
+  Write `:::youtube thumbnail` to show only the video's picture, which opens YouTube. A link with a time, such as `?t=90`, starts there.
+
 ## Commands
 
 | Command | What it does |
