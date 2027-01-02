@@ -95,7 +95,11 @@ This chapter points out that Fear Of Missing Out (FOMO) can be trace to back to 
 
 Have you seen some Christian fail publicly and you wanted to get in on the gossip and slander and seem to be so easy. This is because not only are you naturally born sinner but also because you have been condition by social media to be harsh with people and that what this chapter highlights. We live in an age where anyone can publish dirt on someone they don't like, a lot of the content on social media has the intention of "provoking hostility without a desire for resolution know as `trolling` but biblically is called slandering" in what we as Christians should be careful and watchful of.
 
+I loved this chapter because it help me be watchful whether I'm slandering or rebuking over false teaching (pg. 167).
+
 ## Chapter 12: We Lose Our Place In Time
+
+Our generation has welcomed distractions and are being pulled in every generation to the point we don't know how to control our emotions because social media allows us to be happy, sad, and angry all in a matter of seconds because how fast the content comes in so we must be watchful or the schemes that are trying to pull us in every way.
 
 ## Conclusion
 
