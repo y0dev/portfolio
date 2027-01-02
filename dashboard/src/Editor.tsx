@@ -9,6 +9,7 @@ import PreviewFrame from "./PreviewFrame";
 import Publishing from "./Publishing";
 import Removal from "./Removal";
 import VideoPicker from "./VideoPicker";
+import WritingGuide from "./WritingGuide";
 import { discardDraft, getDraftImages, getEntry, moveEntry, publishDraft, removeEntry, renameEntry, saveDraft } from "./api";
 import { checkEntry, renderEntry, slugProblem, suggestSlug } from "./entries";
 import type { Build, Content, EntryState, Folder, NewImage } from "./types";
@@ -429,6 +430,7 @@ function Editor({ folder, name, content, source: opened, initial, draftImages, o
                   Plain styling, used by older entries
                 </label>
               )}
+              <WritingGuide />
               <div className="flex min-h-[24rem] flex-1 flex-col">
                 <div className="mb-1 flex items-end justify-between gap-2">
                   <label htmlFor="body" className="text-sm font-medium">Text, in Markdown</label>
