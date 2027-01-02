@@ -51,7 +51,18 @@ A gospel glimpse that he brought out was how true relationship is found with the
 
 ## Chapter 4: We Lose Our Literacy
 
-He we find an interesting studying on the decline of reading amongst men and women.
+He we find an interesting studying on the decline of reading amongst men and women. The study shows that smart phones have cause people to read fewer book shown in the chart based on age/gender. These are some things I noticed in myself prior to reading this book and I notice I could adsorb more short reads like a text or a tweet rather than a book. I have to be better discipline to be able to read these short books like this.
+
+This chapter also points out `captology` which is the study of using smartphone to capture the attention and adjust behavior patterns (pg. 83). This was interesting from a Christian standpoint because we know that we are in a spiritual war and but to learn that tech companies are activly studying and pursuing how to get better at capture the attention of users. So even when we strive to fight against the temptation to use the devices they are still going to pursue. We need the strength of the Holy Spirit so that we are focus on the things that are above Col 3:1.
+
+## Chapter 5: We Feed On The Produced
+
+The main gain out of this chapter is though we can use these technologies how are we to use them? One clear thought was to "click and share with wisdom" (pg. 99). So he states that we must be aware of `big tech` corporations and their use of targeting their users so that they can make us into restless consumers and making them a profit. Where we are always looking for content. Second statement is that "we must learn to enjoy our present lives in faith" without having to capture every moment of it. Third we must celebrate. How can this be given the first statement? This is possible because the goal as he says isn't to "mute all smartphone media but to feed ourselves with the right media.
+
+In this chapter he has this wonderful section on "The Weight of Our Words" which deserves a review from time to time.
+
+
+## Chapter 6: We Become Like What We "Like"
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
