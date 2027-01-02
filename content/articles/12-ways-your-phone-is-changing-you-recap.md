@@ -48,6 +48,10 @@ This chapter was a gold mine so many rich thought captured by Tony. He provides 
 
 
 A gospel glimpse that he brought out was how true relationship is found with the good king Jesus Christ. He also reminds us of the call to "not to forsake gathering with one another" Heb 10:25. The local church is where you find people of different backgrounds and there will be disagreements, but that is what Christ uses to build a healthy church Gal. 2.
+
+## Chapter 4: We Lose Our Literacy
+
+He we find an interesting studying on the decline of reading amongst men and women.
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
