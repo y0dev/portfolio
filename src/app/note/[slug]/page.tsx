@@ -4,6 +4,7 @@ import { parseDate } from "@/utils";
 import Link from "next/link";
 import ContentRenderer from "@/components/ContentRenderer";
 import PostHeader from "@/components/PostHeader";
+import ArticleSidebar from "@/components/ArticleSidebar";
 import Footer from "@/components/Footer";
 import type { Metadata } from "next";
 
@@ -100,23 +101,27 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
   return (
     <div className="min-h-screen" style={{ background: "var(--dr-cream)" }}>
       <main className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          {/* Breadcrumb */}
-          <nav className="mb-8">
-            <Link 
-              href="/articles" 
-              className="hover:underline"
-              style={{ color: "var(--dr-amber-deep)" }}
-            >
-              ← Back to Articles & Notes
-            </Link>
-          </nav>
+        <div className="flex justify-center">
+          <div className="flex-1 min-w-0 max-w-4xl">
+            {/* Breadcrumb */}
+            <nav className="mb-8">
+              <Link 
+                href="/articles" 
+                className="hover:underline"
+                style={{ color: "var(--dr-amber-deep)" }}
+              >
+                ← Back to Articles & Notes
+              </Link>
+            </nav>
 
-          {/* Note Header */}
-          <PostHeader post={note} />
+            {/* Note Header */}
+            <PostHeader post={note} />
 
-          {/* Note Content */}
-          <ContentRenderer content={note.content} />
+            {/* Note Content */}
+            <ContentRenderer content={note.content} />
+          </div>
+
+          <ArticleSidebar post={note} showLatest={false} />
         </div>
       </main>
       <Footer />
