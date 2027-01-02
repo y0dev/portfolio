@@ -6,7 +6,7 @@ date: "November 16, 2026"
 description: "Steps for launching OpenOCD, connecting GDB, and troubleshooting common JTAG/FlashPro6 issues on PolarFire SoC using SoftConsole on Windows."
 tags: ["Technology", "Embedded", "PolarFire SoC"]
 image:
-  name: images/embedded-mcu.png
+  name: images/icons/embedded-mcu.png
   alt: "embedded-mcu-img"
 ---
 

@@ -6,7 +6,7 @@ date: "2022-11-05"
 description: "Learn how to get started with Docker with this helpful article! It covers the basics of installation and usage, and provides tips for creating and running containers."
 tags: ["Technology", "Docker"]
 image:
-  name: images/docker.png
+  name: images/icons/docker.png
   alt: "docker-image"
 style: plain
 ---

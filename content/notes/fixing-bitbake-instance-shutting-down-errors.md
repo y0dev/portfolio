@@ -6,7 +6,7 @@ date: "February 17, 2026"
 description: "Quick fix for BitBake failures caused by stale locks, corrupted cache, or interrupted builds in Yocto/PetaLinux."
 tags: ["PetaLinux", "Embedded", "RTOS"]
 image:
-  name: images/embedded-rtos.png
+  name: images/icons/embedded-rtos.png
   alt: "embedded-rtos-img"
 ---
 

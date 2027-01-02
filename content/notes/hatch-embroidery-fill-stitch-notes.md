@@ -6,7 +6,7 @@ date: "November 28, 2026"
 description: "Notes on using Fill Stitch (Tatami) in Hatch Embroidery, covering properties, underlay, stitch angles, editing, additional fill features, best practices, and common mistakes."
 tags: ["Embroidery", "Digitizing", "Hatch"]
 image:
-  name: images/embroidery.png
+  name: images/icons/embroidery.png
   alt: "embroidery-img"
 ---
 

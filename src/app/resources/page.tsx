@@ -143,9 +143,11 @@ export default function ResourcesPage() {
                     >
                       {book.status}
                     </span>
-                    <span className="text-sm ml-2" style={{ color: "var(--dr-amber)" }}>
-                      {"★".repeat(book.rating) + "☆".repeat(5 - book.rating)}
-                    </span>
+                    {book.rating !== undefined && (
+                      <span className="text-sm ml-2" style={{ color: "var(--dr-amber)" }}>
+                        {"★".repeat(book.rating) + "☆".repeat(5 - book.rating)}
+                      </span>
+                    )}
                   </div>
                 </a>
               ))}

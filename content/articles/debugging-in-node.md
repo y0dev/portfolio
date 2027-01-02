@@ -6,7 +6,7 @@ date: "2023-03-29"
 description: "How to properly debug in NodeJS"
 tags: ["Technology", "Engineer"]
 image:
-  name: images/web-dev.png
+  name: images/icons/web-dev.png
   alt: "web-dev-img"
 style: plain
 ---

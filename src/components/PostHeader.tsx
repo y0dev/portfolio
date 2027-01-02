@@ -34,7 +34,7 @@ export default function PostHeader({ post }: { post: Article }) {
       <div className="post-header-meta">
         <div className="author-info">
           <Image
-            src="/assets/images/headshot.jpeg"
+            src="/assets/images/site/headshot.jpeg"
             alt="Devontae Reid"
             width={48}
             height={48}

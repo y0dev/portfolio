@@ -85,7 +85,7 @@ const categories = [
     tags: ["Theology", "God", "Gospel", "Reformed"],
     image: {
       alt: "bible-icon",
-      name: "images/bible-icon.png"
+      name: "images/icons/bible-icon.png"
     }
   },
   {
@@ -93,7 +93,7 @@ const categories = [
     tags: ["Christ", "Covenant", "Reformed", "Gospel"],
     image: {
       alt: "bible-icon",
-      name: "images/bible-icon.png"
+      name: "images/icons/bible-icon.png"
     }
   },
   {
@@ -101,7 +101,7 @@ const categories = [
     tags: ["Christ", "Salvation", "Love", "Thankful"],
     image: {
       alt: "thankful-icon",
-      name: "images/thankful.png"
+      name: "images/icons/thankful.png"
     }
   },
   {
@@ -109,7 +109,7 @@ const categories = [
     tags: ["Health", "Fitness"],
     image: {
       alt: "health-img",
-      name: "images/heart_strength.png"
+      name: "images/icons/heart_strength.png"
     }
   },
   {
@@ -117,7 +117,7 @@ const categories = [
     tags: ["Technology", "Engineer"],
     image: {
       alt: "web-dev-img",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -125,7 +125,7 @@ const categories = [
     tags: ["Technology", "Engineer"],
     image: {
       alt: "web-dev-img",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -133,7 +133,7 @@ const categories = [
     tags: ["Technology", "Embedded", "Engineer"],
     image: {
       alt: "binary-code-img",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -141,7 +141,7 @@ const categories = [
     tags: ["Technology", "Quantum"],
     image: {
       alt: "physics-img",
-      name: "images/physics-icon.png"
+      name: "images/icons/physics-icon.png"
     }
   },
   {
@@ -149,7 +149,7 @@ const categories = [
     tags: ["Data Structures", "Algorithms", "Tech Interview"],
     image: {
       alt: "algo-img",
-      name: "images/algorithm.png"
+      name: "images/icons/algorithm.png"
     }
   },
   {
@@ -157,7 +157,7 @@ const categories = [
     tags: ["Data Structures", "Algorithms", "Tech Interview"],
     image: {
       alt: "algo-img",
-      name: "images/algorithm.png"
+      name: "images/icons/algorithm.png"
     }
   },
   {
@@ -165,7 +165,7 @@ const categories = [
     tags: ["System Design", "Technology", "Tech Interview"],
     image: {
       alt: "web-dev-img",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -173,7 +173,7 @@ const categories = [
     tags: ["Cybersecurity", "Encryption", "Network Security"],
     image: {
       alt: "image-title",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -181,7 +181,7 @@ const categories = [
     tags: ["Cloud Computing", "AWS", "Azure", "GCP"],
     image: {
       alt: "image-title",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -189,7 +189,7 @@ const categories = [
     tags: ["Artificial Intelligence", "Machine Learning", "Deep Learning"],
     image: {
       alt: "image-title",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -197,7 +197,7 @@ const categories = [
     tags: ["RISC-V", "Embedded Systems", "Microcontrollers"],
     image: {
       alt: "binary-code-img",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -205,7 +205,7 @@ const categories = [
     tags: ["Linux", "Operating Systems", "Kernel Development"],
     image: {
       alt: "image-title",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -213,7 +213,7 @@ const categories = [
     tags: ["Docker", "Containers", "DevOps"],
     image: {
       alt: "docker-image",
-      name: "images/docker.png"
+      name: "images/icons/docker.png"
     }
   },
   {
@@ -221,7 +221,7 @@ const categories = [
     tags: ["Kubernetes", "Container Orchestration", "DevOps"],
     image: {
       alt: "image-title",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -229,7 +229,7 @@ const categories = [
     tags: ["Networking", "TCP/IP", "Protocols"],
     image: {
       alt: "image-title",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -237,7 +237,7 @@ const categories = [
     tags: ["Database", "SQL", "NoSQL"],
     image: {
       alt: "image-title",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -245,7 +245,7 @@ const categories = [
     tags: ["Low-Level Programming", "Assembly", "Embedded"],
     image: {
       alt: "binary-code-img",
-      name: "images/binary-code.png"
+      name: "images/icons/binary-code.png"
     }
   },
   {
@@ -253,7 +253,7 @@ const categories = [
     tags: ["HTML", "CSS", "JavaScript", "ReactJS", "NodeJS"],
     image: {
       alt: "web-dev-img",
-      name: "images/web-dev.png"
+      name: "images/icons/web-dev.png"
     }
   },
   {
@@ -261,7 +261,7 @@ const categories = [
     tags: ["Cryptography", "Randomness Testing", "Security", "Encryption"],
     image: {
       alt: "crypto-img",
-      name: "images/crypto.png"
+      name: "images/icons/crypto.png"
     }
   },
   {
@@ -269,7 +269,7 @@ const categories = [
     tags: ["Embroidery", "Digitizing", "Hatch"],
     image: {
       alt: "embroidery-img",
-      name: "images/embroidery.png"
+      name: "images/icons/embroidery.png"
     }
   },
   {
@@ -277,7 +277,7 @@ const categories = [
     tags: ["Template", "Info", "Beginner"],
     image: {
       alt: "image-title",
-      name: "images/image.png"
+      name: "images/icons/image.png"
     }
   }
 ];
@@ -317,7 +317,7 @@ export function getImageForCategory(category: string): { alt: string; name: stri
   const normalizedCategory = category.toLowerCase();
   const categoryObj = categories.find(cat => cat.name.toLowerCase() === normalizedCategory);
   const defaultCategory = categories.find(cat => cat.name === "default");
-  return categoryObj?.image || defaultCategory?.image || { alt: "image-title", name: "images/image.png" };
+  return categoryObj?.image || defaultCategory?.image || { alt: "image-title", name: "images/icons/image.png" };
 }
 
 /*

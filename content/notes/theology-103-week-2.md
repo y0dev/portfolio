@@ -6,7 +6,7 @@ date: "2022-01-24"
 description: "week 2 of Theology 103 course"
 tags: ["Theology", "Christ", "Sin"]
 image:
-  name: images/bible-icon.png
+  name: images/icons/bible-icon.png
   alt: "bible-icon"
 style: plain
 ---

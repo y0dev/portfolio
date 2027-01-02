@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import ContentRenderer from "@/components/ContentRenderer";
 import PostHeader from "@/components/PostHeader";
 import type { Article } from "@/types";
+import { youtubeThumbnail } from "../../scripts/content/core.mjs";
 import { resolveImage, setPreviewImages } from "./preview-images";
 import type { PreviewMessage } from "./types";
 import "./preview.css";
@@ -19,6 +20,13 @@ document.addEventListener("click", (event) => {
 // Images are loaded from the public site
 const base = document.head.appendChild(document.createElement("base"));
 
+/** YouTube refuses to play inside the sandbox, so show what the player looks like before it starts. */
+const showVideos = (html: string) =>
+  html.replace(
+    /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})[^>]*><\/iframe>/g,
+    (_, id) => `<div style="position:absolute;inset:0;background:center/cover url(${youtubeThumbnail(id)})"><span class="article-youtube-play"></span></div>`,
+  );
+
 function Preview() {
   const [post, setPost] = useState<{ article: Article; version: number }>();
   const scroll = useRef(0);
@@ -34,7 +42,7 @@ function Preview() {
       document.documentElement.classList.toggle("dark", dark);
       const content = article.content.map((section) => ({
         ...section,
-        htmlContent: section.htmlContent.replace(/(<img\b[^>]*?\bsrc=")([^"]+)/g, (_, start, src) => start + resolveImage(src)),
+        htmlContent: showVideos(section.htmlContent).replace(/(<img\b[^>]*?\bsrc=")([^"]+)/g, (_, start, src) => start + resolveImage(src)),
       }));
       setPost({ article: { ...article, content }, version: ++version });
     };

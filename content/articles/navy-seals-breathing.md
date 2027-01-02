@@ -6,7 +6,7 @@ date: "2022-10-06"
 description: "Learn how to breathe correctly while doing intense exercises to maximize performance and prevent injury. Tips to help you get the most out of your workouts."
 tags: ["Health", "Fitness"]
 image:
-  name: images/heart_strength.png
+  name: images/icons/heart_strength.png
   alt: "health-img"
 style: plain
 ---

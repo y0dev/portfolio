@@ -6,7 +6,7 @@ date: "April 25, 2025"
 description: "Template for taking engineering notes"
 tags: ["Technology", "Embedded", "Engineer"]
 image:
-  name: images/binary-code.png
+  name: images/icons/binary-code.png
   alt: "binary-code-img"
 ---
 

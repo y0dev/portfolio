@@ -6,7 +6,7 @@ date: "September 28, 2026"
 description: "Complete setup notes for getting a bare-metal SoftConsole hello-world project running on the PolarFire SoC Video Kit, including the board-support gotcha most guides skip."
 tags: ["Technology", "Embedded", "PolarFire SoC"]
 image:
-  name: images/embedded-mcu.png
+  name: images/icons/embedded-mcu.png
   alt: "embedded-mcu-img"
 ---
 

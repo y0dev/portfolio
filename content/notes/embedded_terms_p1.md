@@ -6,7 +6,7 @@ date: "April 28, 2025"
 description: "Notes of terms that are commonly used in embedded engineering"
 tags: ["Technology", "Embedded", "Engineer"]
 image:
-  name: images/binary-code.png
+  name: images/icons/binary-code.png
   alt: "binary-code-img"
 ---
 

@@ -40,9 +40,11 @@ function BookCard({ book }: { book: Book }) {
         <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(book.status)}`}>
           {book.status}
         </span>
-        <span className="text-sm" style={{ color: "var(--dr-amber)" }}>
-          {"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}
-        </span>
+        {book.rating !== undefined && (
+          <span className="text-sm" style={{ color: "var(--dr-amber)" }}>
+            {"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}
+          </span>
+        )}
       </div>
     </>
   );

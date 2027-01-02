@@ -145,21 +145,28 @@ export default function Home() {
                 About Me
               </h2>
               <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
-                I am a Software Engineer currently working in embedded systems. I started in iOS development and eventually grew to enjoy web development — both front-end and back-end. Who would have known that user interfaces would be a love/hate relationship? There&apos;s a constant battle between finding inspiration and enjoying the final product.
+                I&apos;m a software engineer focused on building reliable software across embedded systems, Linux environments, and application platforms. Over the past several years, I&apos;ve worked on software that bridges the gap between hardware and higher-level applications, developing a strong interest in systems programming, networking, automation, and the tools that make complex systems easier to build and maintain.
               </p>
               <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
-                While trying to discover inspiration for web design, I often spend my time building RESTful APIs. I&apos;m proficient in HTML, CSS, JavaScript, C/C++, and Python, and I work primarily in ReactJS and VueJS.
+                My professional experience includes working with C and C++, Python, Linux, real-time operating systems, hardware interfaces, and network communication. I&apos;ve contributed to embedded software development, built tools to automate engineering workflows, worked with device drivers and hardware interfaces, and developed applications that communicate with and monitor connected systems. I enjoy understanding how things work beneath the surface and solving problems that require both software engineering fundamentals and practical debugging.
               </p>
               <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
-                In my free time, I enjoy building interesting projects and experimenting with new technologies. Lately, I&apos;ve been working on various Node.js APIs that integrate with browser extensions.
+                Outside of my professional work, I enjoy building projects that let me explore new technologies and apply what I&apos;m learning. My interests span Linux internals, cloud and distributed systems, application security, developer tooling, and full-stack development. I also enjoy contributing to open-source projects and documenting what I learn along the way.
               </p>
               <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
-                When I&apos;m not programming, you&apos;ll find me reading my Bible or spending time with family. The Bible has given me so much wisdom in life and has taught me deeply about the grace of God. My personal library has grown to over 100 books. Some of my favorite study resources include:
+                Beyond engineering, <strong className="font-semibold text-gray-900 dark:text-white">Jesus Christ is at the center of my life.</strong> My faith is not separate from my vocation or the other areas of my life; it shapes how I approach my work, serve my family, participate in the life of the local church, and seek to love and serve others. I desire for every part of my life, including my work as an engineer, to be lived in faithfulness to Christ and for His glory.
+              </p>
+              <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
+                This site is where I bring those interests together: a place to share projects, technical writing, things I&apos;m learning, and ideas worth exploring.
+              </p>
+              <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
+                Some of my favorite Bible study resources include:
               </p>
               
               {/* Enhanced Study Resources Links */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 {[
+                  { href: "https://learn.ligonier.org/", title: "Ligonier", subtitle: "R.C. Sproul's ministry" },
                   { href: "https://www.desiringgod.org", title: "Desiring God", subtitle: "John Piper's ministry" },
                   { href: "https://www.gty.org", title: "Grace To You", subtitle: "John MacArthur's teaching" },
                   { href: "https://www.truthforlife.org", title: "Truth For Life", subtitle: "Alistair Begg's ministry" },
@@ -194,31 +201,43 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                {["C/C++", "Rust", "React", "Node.js", "TypeScript", "Python"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="skill-tag px-3 py-1 rounded-full text-sm font-medium border"
-                    style={{
-                      background: "var(--dr-amber-pale)",
-                      color: "var(--dr-amber-deep)",
-                      borderColor: "oklch(85% 0.06 72)",
-                    }}
-                  >
-                    {skill}
-                  </span>
+              {/* Skills, five to a line where the column is wide enough */}
+              <dl className="space-y-4">
+                {[
+                  { group: "Languages", skills: ["C", "C++", "Python", "TypeScript", "Bash & Scripting"] },
+                  { group: "Embedded & Linux", skills: ["Embedded Systems", "Linux", "Linux Drivers", "FreeRTOS", "FPGA Platforms"] },
+                  { group: "Networking & Web", skills: ["Networking", "TCP/IP & UDP", "React", "Next.js"] },
+                ].map(({ group, skills }) => (
+                  <div key={group}>
+                    <dt className="mb-2 text-sm font-semibold text-gray-900 dark:text-white">{group}</dt>
+                    <dd className="flex flex-wrap gap-2">
+                      {skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="skill-tag px-2.5 py-1 rounded-full text-sm font-medium border whitespace-nowrap"
+                          style={{
+                            background: "var(--dr-amber-pale)",
+                            color: "var(--dr-amber-deep)",
+                            borderColor: "oklch(85% 0.06 72)",
+                          }}
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
             <div className="about-image relative">
-              <div className="w-full h-96 relative rounded-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl">
+              <div className="w-full max-w-md aspect-square mx-auto relative rounded-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl">
                 <Image
-                  src="/assets/images/headshot.jpeg"
+                  src="/assets/images/site/headshot.jpeg"
                   alt="Devontae Reid"
                   fill
                   className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 50vw"
+                  sizes="(max-width: 480px) 100vw, 28rem"
                 />
               </div>
             </div>

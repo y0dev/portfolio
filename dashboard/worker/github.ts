@@ -269,16 +269,19 @@ export async function readContent(env: Env) {
   };
 }
 
-const ENTRY_QUERY = `
-  query Entry($owner: String!, $repo: String!, $base: String!, $draft: String!, $path: String!) {
+/** `draft` is the entry's branch, or a commit that is known to be the latest one on it. */
+const entryQuery = (variable: string, draft: string) => `
+  query Entry($owner: String!, $repo: String!, $base: String!, ${variable}, $path: String!) {
     repository(owner: $owner, name: $repo) {
-      base: ref(qualifiedName: $base) { ...version }
-      draft: ref(qualifiedName: $draft) { ...version }
+      base: ref(qualifiedName: $base) { target { ...version } }
+      draft: ${draft}
     }
   }
-  fragment version on Ref {
-    target { ... on Commit { oid file(path: $path) { object { ... on Blob { oid isTruncated text } } } } }
-  }`;
+  fragment version on Commit { oid file(path: $path) { object { ... on Blob { oid isTruncated text } } } }`;
+const BRANCH_QUERY = entryQuery("$draft: String!", "ref(qualifiedName: $draft) { target { ...version } }");
+const COMMIT_QUERY = entryQuery("$head: GitObjectID!", "object(oid: $head) { ...version }");
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface Loaded {
   state: EntryState;
@@ -298,14 +301,22 @@ const versionAt = (env: Env, token: string, path: string, commit: string): Promi
     },
   );
 
-async function loadEntry(env: Env, token: string, folder: Folder, name: string): Promise<Loaded> {
+/**
+ * For a moment after a change, GitHub may still answer with the branch as it was. Pass the commit
+ * that was just put on it as `latest` to get that one for sure.
+ */
+async function loadEntry(env: Env, token: string, folder: Folder, name: string, latest?: string): Promise<Loaded> {
   const path = contentPath(folder, name);
-  const found = await query(env, token, ENTRY_QUERY, { draft: draftRef(folder, name), path });
+  const found = latest
+    ? await query(env, token, COMMIT_QUERY, { head: latest, path })
+    : await query(env, token, BRANCH_QUERY, { draft: draftRef(folder, name), path });
+  if (latest && !found.draft) throw new Error(`GitHub didn't return the new commit of ${path}`);
   const base: EntryState["base"] = {
     commit: found.base.target.oid,
     file: readBlob(found.base.target.file?.object, path),
   };
-  const head: string | undefined = found.draft?.target?.oid;
+  const version = latest ? found.draft : found.draft?.target;
+  const head: string | undefined = version?.oid;
   const review = await findReview(env, token, draftBranch(folder, name), head);
   if (!head) return { state: { base, draft: null, removal: null, review }, branchHead: undefined, leftover: false };
 
@@ -315,7 +326,7 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string):
     return { state: { base, draft: null, removal: null, review }, branchHead: head, leftover: compare.ahead_by > 0 };
   }
 
-  const own = readBlob(found.draft.target.file?.object, path);
+  const own = readBlob(version.file?.object, path);
   if (!own && compare.files.some((item: any) => item.filename === path && item.status === "removed")) {
     return { state: { base, draft: null, removal: { head }, review }, branchHead: head, leftover: true };
   }
@@ -336,6 +347,16 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string):
     .filter((item: any) => item.status !== "removed" && item.filename.startsWith(ASSETS))
     .map((item: any) => ({ path: item.filename.slice(ASSETS.length), sha: item.sha }));
   return { state: { base, draft: { head, file, baseOid, images, moved }, removal: null, review }, branchHead: head, leftover: false };
+}
+
+/** Like loadEntry, but when this isn't the draft the editor saw last, makes sure that GitHub isn't just late. */
+async function loadSeen(env: Env, token: string, folder: Folder, name: string, head: string | null): Promise<Loaded> {
+  for (let tries = 4; ; tries--) {
+    const loaded = await loadEntry(env, token, folder, name);
+    const { draft, removal } = loaded.state;
+    if (((draft ?? removal)?.head ?? null) === head || tries === 1) return loaded;
+    await pause(500);
+  }
 }
 
 export async function readEntry(env: Env, folder: Folder, name: string): Promise<EntryState & { build: Build | null }> {
@@ -391,8 +412,8 @@ interface Change {
   branchHead: string | undefined;
 }
 
-/** Commits to the entry's own branch. Returns the newer state instead if the branch moved meanwhile. */
-async function commitChange(env: Env, token: string, { folder, name, message, from, parents, files, branchHead }: Change): Promise<EntryState | null> {
+/** Commits to the entry's own branch. Returns the new commit, or the newer state if the branch moved meanwhile. */
+async function commitChange(env: Env, token: string, { folder, name, message, from, parents, files, branchHead }: Change): Promise<{ commit: string; newer?: undefined } | { newer: EntryState }> {
   const git = `${repoPath(env)}/git`;
   const start = await api(env, `${git}/commits/${from}`, token);
   const tree = await api(env, `${git}/trees`, token, {
@@ -413,9 +434,9 @@ async function commitChange(env: Env, token: string, { folder, name, message, fr
     // Someone else saved in the meantime
     const latest = await loadEntry(env, token, folder, name);
     if (latest.branchHead === branchHead) throw error;
-    return latest.state;
+    return { newer: latest.state };
   }
-  return null;
+  return { commit: commit.sha };
 }
 
 /**
@@ -425,7 +446,7 @@ async function commitChange(env: Env, token: string, { folder, name, message, fr
 export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   const { folder, name, text, images } = draft;
   const token = await getToken(env, "save");
-  const { state, branchHead, leftover } = await loadEntry(env, token, folder, name);
+  const { state, branchHead, leftover } = await loadSeen(env, token, folder, name, draft.head);
   const { base, draft: current } = state;
 
   if (state.removal) return { outcome: "removing" };
@@ -447,7 +468,7 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   // Building on a leftover branch keeps this an ordinary update, without forcing
   const parents =
     current === null ? [base.commit, ...(leftover ? [branchHead!] : [])] : catchUp ? [current.head, base.commit] : [current.head];
-  const moved = await commitChange(env, token, {
+  const saved = await commitChange(env, token, {
     folder,
     name,
     message: `${base.file ? "Update" : "Add"} ${folder === "notes" ? "note" : "article"}: ${name}`,
@@ -460,8 +481,8 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
     ],
     branchHead,
   });
-  if (moved) return { outcome: "conflict", reason: "draft", state: moved };
-  return { outcome: "saved", state: (await loadEntry(env, token, folder, name)).state };
+  if (saved.newer) return { outcome: "conflict", reason: "draft", state: saved.newer };
+  return { outcome: "saved", state: (await loadEntry(env, token, folder, name, saved.commit)).state };
 }
 
 export type PublishResult =
@@ -474,7 +495,7 @@ const TWIN_CHANGED = "the published version changed on GitHub after you changed 
 /** Opens a pull request for the draft as saved on GitHub. Merging it is up to you, on GitHub. */
 export async function publishDraft(env: Env, folder: Folder, name: string, head: string): Promise<PublishResult> {
   const token = await getToken(env, "publish");
-  const { state } = await loadEntry(env, token, folder, name);
+  const { state } = await loadSeen(env, token, folder, name, head);
   const { base, draft, review } = state;
   if (draft?.head !== head) return { outcome: "conflict", reason: "draft", state };
   if (review) return { outcome: "open", state };
@@ -496,7 +517,7 @@ export async function publishDraft(env: Env, folder: Folder, name: string, head:
   if (errors.length) return { outcome: "invalid", errors };
 
   const type = folder === "notes" ? "note" : "article";
-  const opened = await openPull(env, token, folder, name, {
+  const opened = await openPull(env, token, folder, name, head, {
     title: `${draft.moved ? "Change to" : base.file ? "Update" : "Add"} ${type}: ${data.title}`,
     body: draft.moved
       ? `Moves \`${other}\` to \`${contentPath(folder, name)}\`. Merging this publishes it at ${pageUrl(env, folder, name)} and takes ${pageUrl(env, otherFolder(folder), name)} offline, so links to that will stop working.`
@@ -507,7 +528,7 @@ export async function publishDraft(env: Env, folder: Folder, name: string, head:
 
 const pageUrl = (env: Env, folder: Folder, name: string) => new URL(`/${folder === "notes" ? "note" : "article"}/${name}/`, env.SITE_URL).href;
 
-async function openPull(env: Env, token: string, folder: Folder, name: string, { title, body }: { title: string; body: string }) {
+async function openPull(env: Env, token: string, folder: Folder, name: string, head: string, { title, body }: { title: string; body: string }) {
   let refused: GitHubError | undefined;
   try {
     await api(env, `${repoPath(env)}/pulls`, token, {
@@ -522,7 +543,7 @@ async function openPull(env: Env, token: string, folder: Folder, name: string, {
     if (!(error instanceof GitHubError) || error.status !== 422) throw error;
     refused = error;
   }
-  const { state } = await loadEntry(env, token, folder, name);
+  const { state } = await loadEntry(env, token, folder, name, head);
   if (refused && state.review?.state !== "open") throw refused;
   return state;
 }
@@ -535,9 +556,11 @@ export type DiscardResult = { outcome: "discarded" } | { outcome: "conflict"; re
  */
 export async function discardDraft(env: Env, folder: Folder, name: string, head: string): Promise<DiscardResult> {
   const token = await getToken(env, "save");
-  const { state } = await loadEntry(env, token, folder, name);
+  const { state } = await loadSeen(env, token, folder, name, head);
   if ((state.draft ?? state.removal)?.head !== head) return { outcome: "conflict", reason: "draft", state };
   await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
+  // The dashboard may open the published version next, so wait until the draft is gone for readers too
+  await loadSeen(env, token, folder, name, null);
   return { outcome: "discarded" };
 }
 
@@ -555,8 +578,9 @@ export async function removeEntry(env: Env, folder: Folder, name: string, baseOi
 
   const type = folder === "notes" ? "note" : "article";
   const path = contentPath(folder, name);
-  if (!removal) {
-    const moved = await commitChange(env, token, {
+  let head = removal?.head;
+  if (!head) {
+    const removed = await commitChange(env, token, {
       folder,
       name,
       message: `Delete ${type}: ${name}`,
@@ -565,9 +589,10 @@ export async function removeEntry(env: Env, folder: Folder, name: string, baseOi
       files: [{ path, sha: null }],
       branchHead,
     });
-    if (moved) return { outcome: "conflict", reason: "draft", state: moved };
+    if (removed.newer) return { outcome: "conflict", reason: "draft", state: removed.newer };
+    head = removed.commit;
   }
-  const opened = await openPull(env, await getToken(env, "publish"), folder, name, {
+  const opened = await openPull(env, await getToken(env, "publish"), folder, name, head, {
     title: `Delete ${type}: ${name}`,
     body: `Deletes \`${path}\`. Merging this takes ${pageUrl(env, folder, name)} offline, and links to it will stop working.`,
   });
@@ -575,7 +600,8 @@ export async function removeEntry(env: Env, folder: Folder, name: string, baseOi
 }
 
 export type MoveResult =
-  | { outcome: "moved" }
+  /** What it is at its new place */
+  | { outcome: "moved"; state: EntryState }
   | { outcome: "conflict"; reason: "draft" | "published"; state: EntryState }
   | { outcome: "blocked"; error: string };
 
@@ -586,7 +612,7 @@ export type MoveResult =
 export async function moveEntry(env: Env, folder: Folder, name: string, head: string | null, baseOid: string | null): Promise<MoveResult> {
   const token = await getToken(env, "save");
   const target = otherFolder(folder);
-  const [{ state }, other] = await Promise.all([loadEntry(env, token, folder, name), loadEntry(env, token, target, name)]);
+  const [{ state }, other] = await Promise.all([loadSeen(env, token, folder, name, head), loadEntry(env, token, target, name)]);
   const { base, draft } = state;
   if (state.removal) return { outcome: "blocked", error: "This entry is waiting to be deleted. Choose to keep it first." };
   if ((draft?.head ?? null) !== head) return { outcome: "conflict", reason: "draft", state };
@@ -608,6 +634,7 @@ export async function moveEntry(env: Env, folder: Folder, name: string, head: st
     return { outcome: "blocked", error: `The type can't be changed: ${(error as Error).message}` };
   }
   const images = draft?.images ?? [];
+  let result = other.state;
   // Back to exactly what is published: then no draft is needed at all
   if (text !== theirs?.text || images.length) {
     const changed = await commitChange(env, token, {
@@ -623,18 +650,19 @@ export async function moveEntry(env: Env, folder: Folder, name: string, head: st
       ],
       branchHead: other.branchHead,
     });
-    if (changed) return { outcome: "blocked", error: `A draft of this ${type} was just saved elsewhere. Reload the page.` };
+    if (changed.newer) return { outcome: "blocked", error: `A draft of this ${type} was just saved elsewhere. Reload the page.` };
+    result = (await loadEntry(env, token, target, name, changed.commit)).state;
   }
   // Only now that the new draft is safe
   if (draft) await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
-  return { outcome: "moved" };
+  return { outcome: "moved", state: result };
 }
 
 /** Gives a draft another address. Published entries keep theirs, because other sites may link to them. */
 export async function renameEntry(env: Env, folder: Folder, name: string, head: string, to: string): Promise<MoveResult> {
   const token = await getToken(env, "save");
   const [{ state }, target, twin] = await Promise.all([
-    loadEntry(env, token, folder, name),
+    loadSeen(env, token, folder, name, head),
     loadEntry(env, token, folder, to),
     loadEntry(env, token, otherFolder(folder), to),
   ]);
@@ -661,7 +689,8 @@ export async function renameEntry(env: Env, folder: Folder, name: string, head: 
     files: [{ path: contentPath(folder, to), content: text }, ...draft.images.map(({ path, sha }) => ({ path: ASSETS + path, sha }))],
     branchHead: target.branchHead,
   });
-  if (changed) return { outcome: "blocked", error: "Another article or note just took this address." };
+  if (changed.newer) return { outcome: "blocked", error: "Another article or note just took this address." };
+  const { state: result } = await loadEntry(env, token, folder, to, changed.commit);
   await request(env, `${repoPath(env)}/git/${encodePath(draftRef(folder, name))}`, token, { method: "DELETE" });
-  return { outcome: "moved" };
+  return { outcome: "moved", state: result };
 }

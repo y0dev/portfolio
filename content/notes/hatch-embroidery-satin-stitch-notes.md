@@ -6,7 +6,7 @@ date: "November 27, 2026"
 description: "Notes on using the Satin Stitch in Hatch Embroidery, covering satin outlines and fills, properties, underlay, raised satin, editing, best practices, and common mistakes."
 tags: ["Embroidery", "Digitizing", "Hatch"]
 image:
-  name: images/embroidery.png
+  name: images/icons/embroidery.png
   alt: "embroidery-img"
 ---
 
