@@ -36,11 +36,19 @@ These points resonates with me because as I see people driving knowing they're n
 
 ## Chapter 2: Ignoring Flesh and Blood
 
-This chapters blends right in with my previous thought of chapter 1 in which people don't understand the consequences of there actions. Long are the days when you had TV commercials about texting and driving and people lost their life or destroyed someone else life. There was an interesting University of Michigan study about laws in their effect on people who text and drive. They concluded that more restrictions led to more severe crash types.
+This chapter builds on my previous thoughts about distraction and the consequences of our actions. When we get behind the wheel, we aren't just responsible for ourselves; we are also responsible for the lives of everyone sharing the road with us. We've seen countless reminders through public service announcements about the dangers of texting and driving, yet distracted driving continues to put lives at risk.
 
-I agree with Tony statement the gospel is what allows us to love our neighbor to the point that we value their lives and that is also while driving a 2 ton vehicle driving at 60+ mph. But I would pause an ask so how do we live in environment where we want to protect our neighbor from our neighbor and that is using laws. The restrictions don't seem to have the severity as it should. The law was always presented as a guardian to guard wicked men from doing evil and punishing them when they do Gal. 3.
+An interesting University of Michigan study examined the relationship between Michigan's texting restriction and motor vehicle crashes. The researchers found that the introduction of the restriction was not associated with a reduction in severe crash types. In fact, small increases in certain severe crash categories were observed. However, the study does not establish that the restriction itself caused those increases.
 
-The `Viral Anger` section was very eye opening because I was always curious why is it that people can feel so encourage to be angry with someone online rather than in person. Similar to the `Armchair quarterbacking` where someone can criticize a decision from behind a screen in this case a TV screen. Tony states, "the stream of anger finds quick release in our thumbed into our phones." This is what you call `Twitter fingers` and it's very easy because we rarely think before we hit send.
+One point I appreciated from Tony was his connection between the gospel and loving our neighbors. The gospel teaches us to value others because they are made in the image of God. That love should extend beyond our personal relationships and into even the most ordinary parts of life, including driving. When we operate a two-ton vehicle at 60 miles per hour, our decisions can have serious consequences for the people around us. Loving our neighbor means taking that responsibility seriously.
+
+This also made me think about the role of laws in protecting people from the harmful actions of others. Laws can establish boundaries, restrain wrongdoing, and hold people accountable when they disregard the safety of their neighbors. Scripture reminds us that governing authorities have a responsibility to punish wrongdoing and promote order (Romans 13:1–4). However, laws alone cannot transform the heart. We need more than restrictions; we need hearts that genuinely desire to love and protect others.
+
+The section on `Viral Anger` was especially eye-opening. I've often wondered why people seem so comfortable expressing anger toward others online when they might hesitate to say those same things in person. It reminded me of the idea of armchair quarterbacking: someone watching a game from the comfort of their couch feels free to criticize decisions without having to bear the responsibility of making them.
+
+Tony observes how anger can find a quick release through our thumbs and our phones. We might call this having `Twitter fingers.` It's easy to fire off a response without stopping to consider whether our words are helpful, truthful, or necessary. Behind a screen, we can forget that there is a real person on the other side of our comments.
+
+Ultimately, this chapter challenged me to consider what it means to love my neighbor in a world where technology makes it easier to overlook the person right in front of us. Whether we're driving down the road or responding to someone online, our actions and words should reflect the love and self-control that Christ calls us to demonstrate.
 
 ## Chapter 3: We Crave Immediate Approval
 
@@ -51,7 +59,9 @@ A gospel glimpse that he brought out was how true relationship is found with the
 
 ## Chapter 4: We Lose Our Literacy
 
-He we find an interesting studying on the decline of reading amongst men and women. The study shows that smart phones have cause people to read fewer book shown in the chart based on age/gender. These are some things I noticed in myself prior to reading this book and I notice I could adsorb more short reads like a text or a tweet rather than a book. I have to be better discipline to be able to read these short books like this.
+He we find an interesting studying on the decline of reading amongst men and women. The study shows that smart phones have cause people to read fewer book shown in the chart based on age/gender. 
+
+I recognized something in myself while reading this chapter. I have become accustomed to consuming information in short bursts. Reading a text message or scrolling through a post requires little sustained attention, but sitting down with a book demands patience and discipline. I realized that my difficulty wasn't necessarily finding time to read; it was learning to give something my undivided attention again.
 
 This chapter also points out `captology` which is the study of using smartphone to capture the attention and adjust behavior patterns (pg. 83). This was interesting from a Christian standpoint because we know that we are in a spiritual war and but to learn that tech companies are actively studying and pursuing how to get better at capture the attention of users. So even when we strive to fight against the temptation to use the devices they are still going to pursue. We need the strength of the Holy Spirit so that we are focus on the things that are above Col 3:1.
 
@@ -73,11 +83,35 @@ Also this statement is worth remembering "when our relationships are shallow onl
 
 ## Chapter 7: We Get Lonely
 
-How often do we scroll on the screen and hit refresh just to see a change? To see the updates of others? What happens when there aren't any updates? We tend to think that it's nobody on the other side and we feel the loneliness that comes with the social mediums. They didn't warn us that they promise that isolation is the price of these technologies. I had a Sunday school class that mention this very same stat that people are more lonely online. Scrolling endlessly no communication with a physical human. This is very sad and has to be broken. 
+One of the ironies of smartphones is that they promise to connect us with more people than ever before, yet they can also leave us feeling increasingly alone. How often do we find ourselves scrolling through a feed and refreshing the screen just to see what has changed? We want to know what others are doing, what they are thinking, and what is happening in their lives. But when there is nothing new to see, we simply keep refreshing.
+
+This made me consider how much of our online activity gives us the appearance of connection without the substance of genuine relationships. We can follow hundreds of people, keep up with their latest updates, and still have very little meaningful interaction with them. We might know what someone ate for lunch or where they went on vacation without actually knowing how they are doing.
+
+Tony highlights how smartphones can encourage us to withdraw from the people physically around us. We can be sitting in a room full of family or friends while giving our attention to people and conversations happening somewhere else. Instead of engaging with those God has placed directly in front of us, we retreat into our screens.
+
+However, not all solitude is bad. Scripture calls us to be still and know that God is God (Psalm 46:10). There is a difference between withdrawing from people to spend time with the Lord and isolating ourselves through endless digital distractions. One can nourish our souls, while the other can leave us spiritually and relationally empty.
+
+This chapter challenged me to consider whether my phone is helping me become more intentional in loving others or simply giving me another way to avoid meaningful interaction. We were not created to live in isolation. We need genuine fellowship, meaningful conversations, and relationships where we can encourage and bear one another's burdens.
+
+We should be careful not to mistake being constantly connected for actually being known.
 
 ## Chapter 8: We Get Comfortable in Secret Vices
 
-I call this the Ashley Madison chapter because of the section on what happen during the time when users of that application had their identity exposed. In his study he found out that Ashley Madison was a scam used to target naive men. The breakdown of the user was 13K men to every one female. That isn't the main point of this but rather how technology makes it seems that we can have some type of anonymity and indulge in sin without consequences. To quote someone idk how is was but he said "sin makes you stupid" in we see it here. Sin promises gratification but ultimately it brings death.
+## Chapter 8: We Get Comfortable in Secret Vices
+
+I call this the Ashley Madison chapter because of Tony's discussion of the scandal involving the online dating service. When the service's user information was exposed, it revealed just how much the platform had been built around an illusion of privacy. Tony discusses the significant imbalance between male and female accounts, illustrating how the service exploited men who were seeking opportunities to engage in adultery.
+
+However, the larger point of this chapter goes beyond Ashley Madison. Smartphones and the internet have made it easier than ever to access things we would otherwise be reluctant to pursue openly. We can browse privately, hide our activity, and convince ourselves that no one will ever know. Technology can create the illusion that our actions have no consequences simply because they happen behind a screen.
+
+This is a dangerous way to think about sin. We may be able to hide our behavior from family, friends, and even the local church, but we cannot hide anything from God. Our screens may provide privacy from other people, but they do not provide privacy from our Creator.
+
+A phrase that came to mind while reading this chapter was, "Sin makes you stupid." It is a blunt statement, but it captures how easily sin can distort our judgment. We begin by believing that we can control our desires, that we can indulge just a little, or that we can stop whenever we want. Yet sin promises gratification while concealing the destruction it brings.
+
+Jesus addresses this very issue in Matthew 5:27–28, teaching that sin is not limited to outward actions but also includes the desires of the heart. The problem is not simply what we access on our phones; it is what our hearts are pursuing.
+
+As Christians, we must take these temptations seriously rather than assuming we are strong enough to resist them on our own. We should be willing to establish boundaries, remove access to things that encourage sin, and seek accountability when necessary. First Thessalonians 4:3–5 reminds us that God's will is our sanctification and that we are called to live with holiness and self-control.
+
+Ultimately, this chapter reminded me that the absence of human accountability does not mean the absence of consequences. We should not become comfortable with secret sin simply because technology makes it easier to conceal. Our desire should be to honor Christ with our eyes, our thoughts, and even the things we do when no one else is watching.
 
 ## Chapter 9: We Lose Meaning
 
@@ -99,11 +133,19 @@ I loved this chapter because it help me be watchful whether I'm slandering or re
 
 ## Chapter 12: We Lose Our Place In Time
 
-Our generation has welcomed distractions and are being pulled in every generation to the point we don't know how to control our emotions because social media allows us to be happy, sad, and angry all in a matter of seconds because how fast the content comes in so we must be watchful or the schemes that are trying to pull us in every way.
+Our phones constantly pull our attention into the next notification, the next controversy, and the next piece of content. We become so occupied with what is happening now that we neglect to consider how we are spending our lives.
+
+For the Christian, this should be particularly concerning. Scripture reminds us to number our days so that we may gain a heart of wisdom (Psalm 90:12). Our time is not unlimited, and our attention is not something we should surrender carelessly.
 
 ## Conclusion
 
-Overall I enjoyed this read and even though this is my first recap of a book. I am using this book to challenge myself to pursue Godly living and a world that desires to have my soul that has been purchased by the one who gave His life for me (1 Jhn 3:16).
+After reading 12 Ways Your Phone Is Changing You, I was reminded that the greatest concern isn't simply how much time we spend on our phones, but what our use of them is doing to our hearts.
+
+Our phones can become instruments of distraction, sources of approval, and even places where we entertain temptations we would otherwise avoid. Yet the answer isn't necessarily to abandon technology altogether. Rather, we must learn to use it with wisdom, discipline, and discernment.
+
+As Christians, we must remember that our attention, affections, and time belong to Christ. We are called to set our minds on things above (Colossians 3:1), love our neighbors, pursue genuine fellowship, and number our days with wisdom (Psalm 90:12).
+
+I finished this book with a greater desire to examine my own habits and pursue godliness in an age that constantly competes for my attention. Our phones may be changing us, but we must be careful about what we allow to shape us. May our lives reflect the One who gave Himself for us, rather than the endless stream of things competing for our hearts.
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
