@@ -105,7 +105,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col xl:flex-row">
           {/* Main Content */}
-          <div className="flex-1 max-w-4xl">
+          <div className="flex-1 min-w-0 max-w-4xl">
             {/* Breadcrumb */}
             <nav className="mb-8">
               <Link href="/articles" className="hover:underline" style={{ color: "var(--dr-amber-deep)" }}>
@@ -137,7 +137,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </div>
 
           {/* Sidebar */}
-          <ArticleSidebar currentArticleId={article.id} />
+          <ArticleSidebar post={article} />
         </div>
       </div>
     </div>

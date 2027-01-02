@@ -393,7 +393,7 @@ export default function ContentRenderer({ content }: ContentRendererProps) {
   return (
     <article ref={containerRef} className="prose prose-lg dark:prose-invert max-w-none">
       {contentToRender.map((section, sectionIndex) => (
-        <section id={section.id} key={sectionIndex} className="mb-12">
+        <section id={section.id} key={sectionIndex} className="mb-12 scroll-mt-24">
           {section.title && (
             <h2 className="text-2xl font-bold mb-6">{section.title}</h2>
           )}
