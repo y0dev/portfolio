@@ -231,6 +231,47 @@ test("other changes on master don't count as a conflict", async () => {
   assert.equal(result.outcome, "saved");
 });
 
+test("saving an older draft brings it up to date with the site, and keeps its images", async () => {
+  const id = { folder: "notes", name: "older-draft" };
+  const ref = "refs/heads/content/notes/older-draft";
+  const image = { path: "images/notes/older-draft/a.png", sha: await upload() };
+  const text = `${newNote(id.name)}\n![A](/assets/${image.path})\n`;
+  const first = await save({ ...id, text, images: [image] });
+  const master = repo.push("master", { "public/assets/images/icons/brand-new.png": PNG });
+
+  // Opening it changes nothing, and neither does saving without edits
+  assert.equal((await save({ ...id, text, head: first.state.draft.head })).outcome, "unchanged");
+  const second = await save({ ...id, text: `${text}\nMore\n`, head: first.state.draft.head });
+  assert.equal(second.outcome, "saved");
+  assert.equal(repo.git("merge-base", "master", ref), master);
+  assert.equal(repo.git("diff", "--name-only", "master", ref), `content/notes/older-draft.md\npublic/assets/${image.path}`);
+  assert.deepEqual(second.state.draft.images, [image]);
+  assert.ok(repo.attempt("merge-base", "--is-ancestor", first.state.draft.head, ref) !== null);
+
+  const third = await save({ ...id, text: `${text}\nEven more\n`, head: second.state.draft.head });
+  assert.equal(repo.git("rev-list", "--count", "--parents", "--min-parents=2", `${second.state.draft.head}..${third.state.draft.head}`), "0");
+});
+
+test("an older draft isn't renewed when that could overwrite something", async () => {
+  const id = { folder: "notes", name: "older-draft" };
+  const ref = "refs/heads/content/notes/older-draft";
+  const text = newNote(id.name);
+  // Someone also changed another file on its branch
+  await save({ ...id, text });
+  const head = repo.push("content/notes/older-draft", { "README.md": "Changed on the branch" });
+  repo.push("master", { "public/assets/images/icons/other.png": PNG });
+  assert.equal((await save({ ...id, text: `${text}\nMore\n`, head })).outcome, "saved");
+  assert.equal(show(ref, "README.md"), "Changed on the branch");
+  repo.git("update-ref", "-d", ref);
+
+  // The site got an icon with the same name
+  const icon = { path: "images/icons/same-name.png", sha: await upload() };
+  const first = await save({ ...id, text, images: [icon] });
+  const master = repo.push("master", { [`public/assets/${icon.path}`]: "another picture" });
+  assert.equal((await save({ ...id, text: `${text}\nMore\n`, head: first.state.draft.head })).outcome, "saved");
+  assert.notEqual(repo.git("merge-base", "master", ref), master);
+});
+
 test("a merged branch no longer counts as a draft and can be used again", async () => {
   const { base } = await open(NOTE.folder, NOTE.name);
   await save({ ...NOTE, text: `${base.file.text}1\n`, baseOid: base.file.oid });
