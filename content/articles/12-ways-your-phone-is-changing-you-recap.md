@@ -81,14 +81,19 @@ I call this the Ashley Madison chapter because of the section on what happen dur
 
 ## Chapter 9: We Lose Meaning
 
-With the popularity of social media and influencers every opinion becomes truth without no checking whether the statement made is true or not. Which get to his argument that digital distraction will drown out the truth. We see that now where we believe everything we see online. 
+With the popularity of social media and influencers every opinion becomes truth without no checking whether the statement made is true or not. Which get to his argument that digital distraction will drown out the truth. We see that now where we believe everything we see online. Tony analyzes this debate of ideas from George Orwell and Aldous Huxley. Orwell argued that books would disappear because of censorship and Huxley argued that truth would be drowned out in a sea of irrelevance.
 
-We also assume that pre-smartphone generations were a lot more productive and literate. This statement was made 
+We also assume that pre-smartphone generations were a lot more productive and literate. Tony doesn't see the digital age as a mental pollution of information overload rather it is a nutritional deficiency of the content that has been engineering `Junk Food for the Soul`.
+
+One thing to note is that social media isn't replacing the mass media it is the medium in which we `filter` news.
 
 ## Chapter 10: We Fear Missing Out
 
+This chapter points out that Fear Of Missing Out (FOMO) can be trace to back to our bad phone habits. This is because we want to be omniscient. Knowing what's going on with such and such or what is in right now. We as Christian are tempted to join in on the gossip online. He also points this FOMO that we feel goes back to the loneliness mentioned in earlier chapters.
 
 ## Chapter 11: We Become Harsh to One Another
+
+Have you seen some Christian fail publicly and you wanted to get in on the gossip and slander and seem to be so easy. This is because not only are you naturally born sinner but also because you have been condition by social media to be harsh with people and that what this chapter highlights. We live in an age where anyone can publish dirt on someone they don't like, a lot of the content on social media has the intention of "provoking hostility without a desire for resolution know as `trolling` but biblically is called slandering" in what we as Christians should be careful and watchful of.
 
 ## Chapter 12: We Lose Our Place In Time
 
