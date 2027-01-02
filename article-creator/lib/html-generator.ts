@@ -709,7 +709,7 @@ function generateHeroHTML(
 
       <div class="post-header-meta">
         <div class="author-info">
-          <img src="/assets/images/headshot.jpeg" alt="Devontae Reid" width="48" height="48" class="post-header-icon">
+          <img src="/assets/images/site/headshot.jpeg" alt="Devontae Reid" width="48" height="48" class="post-header-icon">
           <div class="author-details">
             <span class="author-name">Devontae Reid</span>
             <div class="post-date flex items-center gap-3">

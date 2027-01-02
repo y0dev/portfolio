@@ -170,7 +170,7 @@ export default function Home() {
       type: data.type,
       image: {
         alt: data.imageAlt || (data.type === 'note' ? 'Note image' : 'Article image'),
-        name: data.imagePath || 'images/image.png'
+        name: data.imagePath || 'images/icons/image.png'
       },
       content: cleanedSections
     };

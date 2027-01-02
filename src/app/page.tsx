@@ -231,13 +231,13 @@ export default function Home() {
             </div>
 
             <div className="about-image relative">
-              <div className="w-full h-96 relative rounded-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl">
+              <div className="w-full max-w-md aspect-square mx-auto relative rounded-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl">
                 <Image
-                  src="/assets/images/headshot.jpeg"
+                  src="/assets/images/site/headshot.jpeg"
                   alt="Devontae Reid"
                   fill
                   className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 50vw"
+                  sizes="(max-width: 480px) 100vw, 28rem"
                 />
               </div>
             </div>
