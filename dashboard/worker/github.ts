@@ -289,6 +289,8 @@ interface Loaded {
   branchHead: string | undefined;
   /** The branch was squashed or rebased into the published one, so its commits aren't part of that */
   leftover: boolean;
+  /** The published branch has moved on since the draft began, and it is safe to build the draft on that again */
+  outdated?: boolean;
 }
 
 /** Git's id for a file on a commit, or null if it isn't there. */
@@ -346,7 +348,16 @@ async function loadEntry(env: Env, token: string, folder: Folder, name: string, 
   const images = compare.files
     .filter((item: any) => item.status !== "removed" && item.filename.startsWith(ASSETS))
     .map((item: any) => ({ path: item.filename.slice(ASSETS.length), sha: item.sha }));
-  return { state: { base, draft: { head, file, baseOid, images, moved }, removal: null, review }, branchHead: head, leftover: false };
+  // Not if the branch also changed something else, which would get lost
+  const outdated =
+    start !== base.commit &&
+    (!moved || moved.now === moved.from) &&
+    compare.files.every((item: any) =>
+      item.filename === path
+        ? (item.previous_filename ?? twin) === twin
+        : item.filename === twin ? item.status === "removed" : item.status === "added" && item.filename.startsWith(ASSETS),
+    );
+  return { state: { base, draft: { head, file, baseOid, images, moved }, removal: null, review }, branchHead: head, leftover: false, outdated };
 }
 
 /** Like loadEntry, but when this isn't the draft the editor saw last, makes sure that GitHub isn't just late. */
@@ -446,7 +457,7 @@ async function commitChange(env: Env, token: string, { folder, name, message, fr
 export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   const { folder, name, text, images } = draft;
   const token = await getToken(env, "save");
-  const { state, branchHead, leftover } = await loadSeen(env, token, folder, name, draft.head);
+  const { state, branchHead, leftover, outdated } = await loadSeen(env, token, folder, name, draft.head);
   const { base, draft: current } = state;
 
   if (state.removal) return { outcome: "removing" };
@@ -457,17 +468,18 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
   const catchUp = current !== null && current.baseOid !== draft.baseOid;
   if (!catchUp && images.length === 0 && text === (current?.file ?? base.file)?.text) return { outcome: "unchanged", state };
 
-  if (images.length) {
-    const taken = new Set(assetsIn(await listFiles(env, token, base.commit)));
-    for (const { path } of current?.images ?? []) taken.add(path);
-    const clash = images.find(({ path }) => taken.has(path));
-    if (clash) return { outcome: "image-exists", path: clash.path };
-  }
+  const own = current?.images ?? [];
+  const taken = new Set(images.length || (outdated && own.length) ? assetsIn(await listFiles(env, token, base.commit)) : []);
+  // Cloudflare builds the branch as it is, so an old one would miss what the site got since, such as
+  // new icons. An image that was published under the same name meanwhile is left for the merge to report.
+  const renew = catchUp || (!!outdated && !own.some(({ path }) => taken.has(path)));
+  const clash = images.find(({ path }) => taken.has(path) || own.some((image) => image.path === path));
+  if (clash) return { outcome: "image-exists", path: clash.path };
 
-  const onBase = current === null || catchUp;
+  const onBase = current === null || renew;
   // Building on a leftover branch keeps this an ordinary update, without forcing
   const parents =
-    current === null ? [base.commit, ...(leftover ? [branchHead!] : [])] : catchUp ? [current.head, base.commit] : [current.head];
+    current === null ? [base.commit, ...(leftover ? [branchHead!] : [])] : renew ? [current.head, base.commit] : [current.head];
   const saved = await commitChange(env, token, {
     folder,
     name,
@@ -476,8 +488,8 @@ export async function saveDraft(env: Env, draft: Draft): Promise<SaveResult> {
     parents,
     files: [
       { path: contentPath(folder, name), content: text },
-      ...(catchUp && current.moved?.now ? [{ path: contentPath(otherFolder(folder), name), sha: null }] : []),
-      ...[...(catchUp ? current.images : []), ...images].map(({ path, sha }) => ({ path: ASSETS + path, sha })),
+      ...(renew && current?.moved?.now ? [{ path: contentPath(otherFolder(folder), name), sha: null }] : []),
+      ...[...(renew ? own : []), ...images].map(({ path, sha }) => ({ path: ASSETS + path, sha })),
     ],
     branchHead,
   });
