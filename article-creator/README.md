@@ -67,7 +67,7 @@ The generated JSON follows this structure:
   "type": "article",
   "image": {
     "alt": "Image alt text",
-    "name": "images/image.png"
+    "name": "images/icons/image.png"
   },
   "content": [
     {
