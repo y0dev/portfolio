@@ -53,7 +53,7 @@ A gospel glimpse that he brought out was how true relationship is found with the
 
 He we find an interesting studying on the decline of reading amongst men and women. The study shows that smart phones have cause people to read fewer book shown in the chart based on age/gender. These are some things I noticed in myself prior to reading this book and I notice I could adsorb more short reads like a text or a tweet rather than a book. I have to be better discipline to be able to read these short books like this.
 
-This chapter also points out `captology` which is the study of using smartphone to capture the attention and adjust behavior patterns (pg. 83). This was interesting from a Christian standpoint because we know that we are in a spiritual war and but to learn that tech companies are activly studying and pursuing how to get better at capture the attention of users. So even when we strive to fight against the temptation to use the devices they are still going to pursue. We need the strength of the Holy Spirit so that we are focus on the things that are above Col 3:1.
+This chapter also points out `captology` which is the study of using smartphone to capture the attention and adjust behavior patterns (pg. 83). This was interesting from a Christian standpoint because we know that we are in a spiritual war and but to learn that tech companies are actively studying and pursuing how to get better at capture the attention of users. So even when we strive to fight against the temptation to use the devices they are still going to pursue. We need the strength of the Holy Spirit so that we are focus on the things that are above Col 3:1.
 
 ## Chapter 5: We Feed On The Produced
 
@@ -63,7 +63,41 @@ In this chapter he has this wonderful section on "The Weight of Our Words" which
 
 
 ## Chapter 6: We Become Like What We "Like"
+
+The chapter starts off with this story that captures you the story of Narcissus. This story is used by Tony to point out how we can be the same way with ourselves on social media. He labeled that social media has become "the new PR firm of the brand Self". Also noting that when we talk about smartphone addicts we are talking about the addiction of looking at ourselves.
+
+Another reflection and key to the title of this chapter is the quote of Tim Keller we he says that people say they have personal identity when that is not true we have uniforms based on where we are from and this is the case because we want to fit in. That truly I believe is the case for example I wanted a messenger bag because everyone at GCC had one or I pierced my ears in school because all other guys around me did and I did it to fit in not because I had my own identity.
+
+
+Also this statement is worth remembering "when our relationships are shallow online, our relationships become shallow offline" (pg. 116). This is good to remember in the home, local church and vocation.
+
+## Chapter 7: We Get Lonely
+
+How often do we scroll on the screen and hit refresh just to see a change? To see the updates of others? What happens when there aren't any updates? We tend to think that it's nobody on the other side and we feel the loneliness that comes with the social mediums. They didn't warn us that they promise that isolation is the price of these technologies. I had a Sunday school class that mention this very same stat that people are more lonely online. Scrolling endlessly no communication with a physical human. This is very sad and has to be broken. 
+
+## Chapter 8: We Get Comfortable in Secret Vices
+
+I call this the Ashley Madison chapter because of the section on what happen during the time when users of that application had their identity exposed. In his study he found out that Ashley Madison was a scam used to target naive men. The breakdown of the user was 13K men to every one female. That isn't the main point of this but rather how technology makes it seems that we can have some type of anonymity and indulge in sin without consequences. To quote someone idk how is was but he said "sin makes you stupid" in we see it here. Sin promises gratification but ultimately it brings death.
+
+## Chapter 9: We Lose Meaning
+
+With the popularity of social media and influencers every opinion becomes truth without no checking whether the statement made is true or not. Which get to his argument that digital distraction will drown out the truth. We see that now where we believe everything we see online. 
+
+We also assume that pre-smartphone generations were a lot more productive and literate. This statement was made 
+
+## Chapter 10: We Fear Missing Out
+
+
+## Chapter 11: We Become Harsh to One Another
+
+## Chapter 12: We Lose Our Place In Time
+
+## Conclusion
+
+Overall I enjoyed this read and even though this is my first recap of a book. I am using this book to challenge myself to pursue Godly living and a world that desires to have my soul that has been purchased by the one who gave His life for me (1 Jhn 3:16).
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
 - [The impact of Michigan's text messaging restriction on motor vehicle crashes ](https://pubmed.ncbi.nlm.nih.gov/24759444/)
+- [Digital Liturgies: Rediscovering Christian Wisdom in an Online Age](https://www.crossway.org/books/digital-liturgies-tpb/)
+- [Sunday School](https://www.youtube.com/live/HTeKPMTEh_U?si=yM4MTeW1u7Lii-2r&t=2512)
