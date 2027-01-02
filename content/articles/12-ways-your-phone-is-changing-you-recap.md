@@ -59,9 +59,7 @@ A gospel glimpse that he brought out was how true relationship is found with the
 
 ## Chapter 4: We Lose Our Literacy
 
-He we find an interesting studying on the decline of reading amongst men and women. The study shows that smart phones have cause people to read fewer book shown in the chart based on age/gender. 
-
-I recognized something in myself while reading this chapter. I have become accustomed to consuming information in short bursts. Reading a text message or scrolling through a post requires little sustained attention, but sitting down with a book demands patience and discipline. I realized that my difficulty wasn't necessarily finding time to read; it was learning to give something my undivided attention again.
+Tony highlights an interesting study on the decline of reading among men and women. The findings suggest that smartphones have contributed to changes in our reading habits, with fewer people spending time reading books. This was something I had already begun to notice in myself before reading this book. I found that I could more easily absorb shorter pieces of content, such as text messages and tweets, than sit down and work through an entire book. It made me realize that I need to be more intentional and disciplined about developing the habit of reading.
 
 This chapter also points out `captology` which is the study of using smartphone to capture the attention and adjust behavior patterns (pg. 83). This was interesting from a Christian standpoint because we know that we are in a spiritual war and but to learn that tech companies are actively studying and pursuing how to get better at capture the attention of users. So even when we strive to fight against the temptation to use the devices they are still going to pursue. We need the strength of the Holy Spirit so that we are focus on the things that are above Col 3:1.
 
@@ -97,8 +95,6 @@ We should be careful not to mistake being constantly connected for actually bein
 
 ## Chapter 8: We Get Comfortable in Secret Vices
 
-## Chapter 8: We Get Comfortable in Secret Vices
-
 I call this the Ashley Madison chapter because of Tony's discussion of the scandal involving the online dating service. When the service's user information was exposed, it revealed just how much the platform had been built around an illusion of privacy. Tony discusses the significant imbalance between male and female accounts, illustrating how the service exploited men who were seeking opportunities to engage in adultery.
 
 However, the larger point of this chapter goes beyond Ashley Madison. Smartphones and the internet have made it easier than ever to access things we would otherwise be reluctant to pursue openly. We can browse privately, hide our activity, and convince ourselves that no one will ever know. Technology can create the illusion that our actions have no consequences simply because they happen behind a screen.
@@ -109,7 +105,7 @@ A phrase that came to mind while reading this chapter was, "Sin makes you stupid
 
 Jesus addresses this very issue in Matthew 5:27–28, teaching that sin is not limited to outward actions but also includes the desires of the heart. The problem is not simply what we access on our phones; it is what our hearts are pursuing.
 
-As Christians, we must take these temptations seriously rather than assuming we are strong enough to resist them on our own. We should be willing to establish boundaries, remove access to things that encourage sin, and seek accountability when necessary. First Thessalonians 4:3–5 reminds us that God's will is our sanctification and that we are called to live with holiness and self-control.
+As Christians, we must take these temptations seriously rather than assuming we are strong enough to resist them on our own. We should be willing to establish boundaries, remove access to things that encourage sin, and seek accountability when necessary. 1 Thessalonians 4:3–5 reminds us that God's will is our sanctification and that we are called to live with holiness and self-control.
 
 Ultimately, this chapter reminded me that the absence of human accountability does not mean the absence of consequences. We should not become comfortable with secret sin simply because technology makes it easier to conceal. Our desire should be to honor Christ with our eyes, our thoughts, and even the things we do when no one else is watching.
 
@@ -137,9 +133,19 @@ However, Tony points us toward a much greater perspective: the fear of missing o
 
 ## Chapter 11: We Become Harsh to One Another
 
-Have you seen some Christian fail publicly and you wanted to get in on the gossip and slander and seem to be so easy. This is because not only are you naturally born sinner but also because you have been condition by social media to be harsh with people and that what this chapter highlights. We live in an age where anyone can publish dirt on someone they don't like, a lot of the content on social media has the intention of "provoking hostility without a desire for resolution know as `trolling` but biblically is called slandering" in what we as Christians should be careful and watchful of.
+Have you ever seen a Christian fail publicly and felt the temptation to join the conversation? Perhaps you wanted to share your opinion, criticize their actions, or discuss the situation with others. It can be surprisingly easy to participate in gossip and slander, especially when the entire internet seems to be doing the same thing.
 
-I loved this chapter because it help me be watchful whether I'm slandering or rebuking over false teaching (pg. 167).
+This is what Tony addresses in this chapter. Smartphones have given us the ability to publish our thoughts about almost anyone, often without considering the consequences of our words. We live in a culture where people can quickly expose someone's failures, speculate about their motives, and encourage others to join in. Tony describes this behavior as spreading antagonistic messages with the intent of provoking hostility without any desire for resolution. The world calls it "trolling," but Scripture identifies this kind of behavior as slander (pg. 166).
+
+What stood out to me is how easily we can justify this behavior when we believe the information we're sharing is true. We might convince ourselves that because someone has sinned or made a public mistake, their actions are fair game for public criticism. But knowing something is true does not automatically mean we have a good reason to broadcast it. We can use truth as an excuse to damage someone's reputation rather than seeking their restoration.
+
+This chapter challenged me to examine the difference between slander and biblical rebuke. As Christians, we are not called to ignore false teaching or overlook sin. There are times when correction is necessary, particularly when the truth of the gospel is at stake. However, our motivation and approach matter. Galatians 6:1 reminds us that when someone is caught in sin, those who are spiritual should restore that person in a spirit of gentleness, while keeping watch over themselves.
+
+I especially appreciated Tony's challenge to consider whether we are actually called to intervene in a particular situation. Are we close enough to the person to understand what happened? Do we have a responsibility to address the issue? Are our words intended to bring correction and restoration, or are we simply looking for an opportunity to criticize? These are important questions to ask before commenting, sharing, or publishing something online.
+
+I loved this chapter because it reminded me to be watchful of my own words, particularly when discussing public failures or false teaching. There is a difference between faithfully defending the truth and taking pleasure in someone else's downfall. Ephesians 4:29 calls us to speak words that build others up and give grace to those who hear.
+
+Ultimately, our goal should not be to win an argument, gain attention, or expose every fault we come across. Our words should reflect Christ. Before we post or share something, we should consider whether it is truthful, necessary, and aimed at a godly purpose. We must be careful not to become so accustomed to the harshness of online culture that we begin to reflect it ourselves.
 
 ## Chapter 12: We Lose Our Place In Time
 
