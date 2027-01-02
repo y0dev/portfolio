@@ -34,7 +34,21 @@ Tony states that these addictions flourish because we fail to see the consequenc
 
 These points resonates with me because as I see people driving knowing they're not text because of all the tech we have in cars now a days you can respond using CarPlay or AndroidAuto. This leads me to believe that this is social media that is attracting drivers and passengers to just scroll endlessly on TikTok or the latest media platform.
 
-## Chapter 2:
+## Chapter 2: Ignoring Flesh and Blood
+
+This chapters blends right in with my previous thought of chapter 1 in which people don't understand the consequences of there actions. Long are the days when you had TV commercials about texting and driving and people lost their life or destroyed someone else life. There was an interesting University of Michigan study about laws in their effect on people who text and drive. They concluded that more restrictions led to more severe crash types.
+
+I agree with Tony statement the gospel is what allows us to love our neighbor to the point that we value their lives and that is also while driving a 2 ton vehicle driving at 60+ mph. But I would pause an ask so how do we live in environment where we want to protect our neighbor from our neighbor and that is using laws. The restrictions don't seem to have the severity as it should. The law was always presented as a guardian to guard wicked men from doing evil and punishing them when they do Gal. 3.
+
+The `Viral Anger` section was very eye opening because I was always curious why is it that people can feel so encourage to be angry with someone online rather than in person. Similar to the `Armchair quarterbacking` where someone can criticize a decision from behind a screen in this case a TV screen. Tony states, "the stream of anger finds quick release in our thumbed into our phones." This is what you call `Twitter fingers` and it's very easy because we rarely think before we hit send.
+
+## Chapter 3: We Crave Immediate Approval
+
+This chapter was a gold mine so many rich thought captured by Tony. He provides a reason of why being online is so appealing. The person on the other side of the screen doesn't know my age nor what I look like unless they are made known. So it seemingly give the user somewhat of anonymity were they can post without consequences. All that put `digital villages` are what people are getting while online. People who think like them in which they will gravitate towards. A frictionless environment in which you can never be challenge and if you are challenge you get canceled which is very sad for platforms main purpose was to bring people together.
+
+
+A gospel glimpse that he brought out was how true relationship is found with the good king Jesus Christ. He also reminds us of the call to "not to forsake gathering with one another" Heb 10:25. The local church is where you find people of different backgrounds and there will be disagreements, but that is what Christ uses to build a healthy church Gal. 2.
  
 ## Reference 
 - [12 Ways Your Phone is Changing You](https://www.desiringgod.org/books/12-ways-your-phone-is-changing-you)
+- [The impact of Michigan's text messaging restriction on motor vehicle crashes ](https://pubmed.ncbi.nlm.nih.gov/24759444/)
